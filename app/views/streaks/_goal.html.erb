@@ -1,0 +1,44 @@
+<%# locals: (goal:, streak:) -%>
+<%# The prize they're saving for. What it says changes with how close they
+    are (see Goal): saved so far, then what's left, then a choice. %>
+<% item = goal.item %>
+<section class="goal goal--<%= goal.stage %>" aria-labelledby="goal_title">
+  <div class="goal__head">
+    <p class="goal__kicker"><%= goal.reached? ? "You can get it" : "Saving for" %></p>
+    <h2 class="goal__name" id="goal_title"><%= item.name %></h2>
+  </div>
+
+  <div class="goal__progress">
+    <%= tag.progress class: "goal__bar", max: item.price, value: goal.saved,
+          aria: { label: "#{goal.saved} of #{item.price} pawns saved" } %>
+    <p class="goal__line">
+      <% case goal.stage %>
+      <% when :building %>
+        <strong><%= pluralize goal.saved, "pawn" %></strong> saved of <%= item.price %>.
+      <% when :closing %>
+        <strong><%= goal.to_go %> to go</strong>: about <%= pluralize goal.hours_to_go(streak.multiplier), "hour" %> of coding<%= " at #{streak.piece.multiplier_label}" if streak.multiplier > 1 %>.
+      <% when :reached %>
+        You've saved all <%= pluralize item.price, "pawn" %>.
+      <% end %>
+      <% if (bonus = goal.streak_bonus_on_the_way).positive? && !goal.reached? %>
+        <span class="goal__bonus">+<%= bonus %> on the way from your streak.</span>
+      <% end %>
+    </p>
+  </div>
+
+  <% if goal.reached? %>
+    <div class="goal__choice">
+      <%= button_to "Order it", orders_path(shop_item_id: item.id), class: "btn btn--primary btn--sm",
+            form_class: "contents",
+            form: { data: { turbo_frame: "_top", turbo_confirm: "Order #{item.name} for #{pluralize(item.price, "pawn")}? The pawns are taken now, and come back if it isn't approved." } } %>
+      <% if (bigger = goal.next_up) %>
+        <%= button_to goal_path, method: :patch, params: { shop_item_id: bigger.id }, class: "btn btn--sm",
+              form_class: "contents", form: { data: { turbo_frame: "_top" } } do %>
+          Keep going for <%= bigger.name %> (<%= bigger.price %>)
+        <% end %>
+      <% end %>
+    </div>
+  <% else %>
+    <%= link_to "change", shop_path, class: "goal__change", data: { turbo_frame: "_top" } %>
+  <% end %>
+</section>

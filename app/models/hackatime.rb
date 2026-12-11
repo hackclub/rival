@@ -110,6 +110,18 @@ module Hackatime
     raise
   end
 
+  # Seconds on each Hackatime project between two times, e.g. one day in
+  # their time zone: { "name" => seconds }, projects with no time left out.
+  def seconds_by_project(user, from:, to:)
+    raise Expired unless user.hackatime_linked?
+
+    tracked_projects(user.hackatime_access_token, start: from.iso8601, end: to.iso8601)
+      .select { it.seconds.positive? }.to_h { [ it.name, it.seconds ] }
+  rescue Expired
+    user.unlink_hackatime!
+    raise
+  end
+
   def forget(user) = Rails.cache.delete([ "hackatime/projects", user.hackatime_uid, START_DATE ])
 
   def tracked_projects(token, **filters)

@@ -33,7 +33,7 @@ class Order < ApplicationRecord
   # ActiveRecord::RecordInvalid (errors on the order) if the item isn't for
   # sale, they can't afford it, or they already have too many waiting.
   def self.place!(user:, item:)
-    order = new(user:, shop_item: item, item_name: item.name, price: item.price)
+    order = new(user:, shop_item: item, item_name: item.name, price: item.price, cost_cents: item.cost_cents)
 
     user.with_lock do # one order at a time per person, so the checks below hold
       order.errors.add(:base, "#{item.name} isn't in the shop any more") unless item.available?

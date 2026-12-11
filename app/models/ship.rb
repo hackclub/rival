@@ -8,6 +8,7 @@ class Ship < ApplicationRecord
 
   belongs_to :user
   belongs_to :project, optional: true
+  has_many :daily_activities, dependent: :nullify # the days whose streak bonus it carries
 
   scope :pending, -> { where(status: "pending") }
 
@@ -30,12 +31,25 @@ class Ship < ApplicationRecord
     project.with_lock do
       raise NotShippable, "#{project.name} is already in review." if project.pending_ships.exists?
 
-      project.ships.create!(
+      ship = project.ships.create!(
         user: project.user,
         name: project.name, description: project.description,
         repo_url: project.repo_url, demo_url: project.demo_url,
         hackatime_projects: project.hackatime_projects,
         hackatime_seconds: project.hackatime_projects.sum { tracked.fetch(it).seconds })
+      ship.claim_streak_bonus!
+      ship
     end
+  end
+
+  # The streak bonus from finished days no earlier ship has claimed: each
+  # day's Rival hours × (its multiplier − 1), rounded to whole pawns. Paid
+  # with the ship's pawns once it's reviewed.
+  def claim_streak_bonus!
+    ActivitySync.new(user).recompute
+    days = user.daily_activities.unpaid.where(day: ...user.today).where("multiplier > 1 AND seconds > 0")
+    pawns = (days.sum("seconds * (multiplier - 1)") / 3600).round
+    days.update_all(ship_id: id, updated_at: Time.current)
+    update!(streak_bonus_pawns: pawns)
   end
 end

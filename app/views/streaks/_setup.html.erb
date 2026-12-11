@@ -1,0 +1,31 @@
+<%# locals: (projects:) -%>
+<%# The Projects page's outer dialog controller opens the new-project form. %>
+<% if projects.empty? %>
+  <button type="button" class="streak-setup" data-action="dialog#open" aria-haspopup="dialog">
+    Create your first project →
+  </button>
+<% elsif !current_user.hackatime_linked? %>
+  <%= link_to "Link Hackatime →", new_hackatime_link_path(project: (projects.first.first if projects.one?)),
+        class: "streak-setup", data: { turbo: false } %>
+<% elsif projects.one? %>
+  <%= link_to "Choose a Hackatime project →", projects_path(project: projects.first.first),
+        class: "streak-setup", data: { turbo_frame: "_top" } %>
+<% else %>
+  <div data-controller="dialog">
+    <button type="button" class="streak-setup" data-action="dialog#open" aria-haspopup="dialog">
+      Choose a Hackatime project →
+    </button>
+    <dialog class="modal" data-dialog-target="dialog" aria-labelledby="streak_setup_title" data-action="click->dialog#closeOnBackdrop">
+      <div class="modal__panel">
+        <header class="modal__head">
+          <h2 class="modal__title" id="streak_setup_title">Which bot are you working on?</h2>
+          <button type="button" class="modal__close" data-action="dialog#close" aria-label="Close">×</button>
+        </header>
+        <p>Open a bot, select its Hackatime projects, then save.</p>
+        <% projects.each do |id, name| %>
+          <%= link_to name, projects_path(project: id), class: "streak-setup__project", data: { turbo_frame: "_top" } %>
+        <% end %>
+      </div>
+    </dialog>
+  </div>
+<% end %>

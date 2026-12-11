@@ -1,0 +1,94 @@
+<% streak = @streak %>
+<% today = streak.today %>
+<% week = today.beginning_of_week(:monday)..today.end_of_week(:monday) %>
+<% setup = @setup_projects && !streak.active? %>
+<% promotion = streak.day(today)&.promoted_to %>
+<% target = Streak::COUNTED_SECONDS %>
+<% elapsed = [ streak.today_seconds, target ].min %>
+
+<turbo-frame id="streak">
+  <%= turbo_stream.replace "streak_link", partial: "shared/streak_link", locals: { days: streak.days } %>
+
+  <section class="streak" aria-labelledby="streak_title">
+    <%# One card: the board on top, this week along its foot. %>
+    <div class="streak-card">
+    <div class="streak-strip">
+      <div class="streak-strip__today">
+        <% if streak.piece %>
+          <p class="streak-strip__rank">
+            <%= image_tag streak.piece.image("b"), alt: "", width: 32, height: 32 %>
+            <%= streak.piece.name %> · <%= streak.piece.multiplier_label %> pawns
+          </p>
+        <% end %>
+        <h2 id="streak_title">
+          <% if streak.active? %>
+            <span class="streak-strip__number"><%= streak.days %></span>-day <em>streak</em>
+          <% else %>
+            Start a <em>streak</em>
+          <% end %>
+        </h2>
+        <% if @setup_projects %>
+          <%= render "streaks/setup", projects: @setup_projects %>
+        <% else %>
+          <p class="streak-strip__headline">
+            <% if promotion %>
+              <%= promotion.key == :pawn ? "First day complete!" : "Promoted to #{promotion.name}!" %>
+            <% elsif streak.today_counted? %>
+              <%= hours_label streak.today_seconds %> coded today
+            <% elsif streak.active? && streak.days_to_next == 1 %>
+              <%= pluralize (streak.seconds_left_today / 60.0).ceil, "more minute" %> to reach <%= streak.next_piece.name %>.
+            <% elsif streak.today_seconds.positive? %>
+              <%= short_duration streak.seconds_left_today %> left today
+            <% else %>
+              Code <%= short_duration target %> today
+            <% end %>
+          </p>
+          <div class="streak-strip__progress">
+            <span class="streak-strip__meter">
+              <%= tag.progress max: target, value: elapsed, aria: { label: "Daily coding goal" } %>
+            </span>
+            <%= elapsed.div(60) %> / <%= short_duration target %>
+          </div>
+        <% end %>
+      </div>
+      <%= render "streaks/board", piece: streak.piece, promoted: promotion.present? %>
+    </div>
+
+    <div class="streak-calendar" data-controller="dialog streak-calendar">
+      <p class="streak-calendar__next">
+        <% if setup %>
+          Code <%= short_duration target %> a day on a linked Rival project.
+        <% elsif streak.next_piece %>
+          <%= image_tag streak.next_piece.image("b"), alt: "", width: 24, height: 24 %>
+          <%= streak.next_piece.name %> in <%= pluralize streak.days_to_next, "day" %> · <%= streak.next_piece.multiplier_label %>
+        <% else %>
+          Queen is the highest rank.
+        <% end %>
+      </p>
+      <% unless setup %>
+        <div class="streak-week" role="group" aria-label="This week">
+          <% week.each do |date| %>
+            <%= streak_week_day streak.day(date), date, today: %>
+          <% end %>
+        </div>
+      <% end %>
+      <button type="button" class="streak-calendar__open" data-action="streak-calendar#select dialog#open"
+              aria-haspopup="dialog">
+        <% if setup %>
+          How streaks work
+        <% else %>
+          History<span class="streak-calendar__ranks"> &amp; ranks</span>
+        <% end %>
+        <span aria-hidden="true">↗</span>
+      </button>
+      <%= render "streaks/details", streak: %>
+    </div>
+    </div>
+
+    <% if @goal %>
+      <%= render "streaks/goal", goal: @goal, streak: %>
+    <% end %>
+
+    <%= render "streaks/lock_in", lock_in: @lock_in, projects: @lock_in_projects %>
+  </section>
+</turbo-frame>

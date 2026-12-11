@@ -19,6 +19,11 @@ class User < ApplicationRecord
   has_many :ships, dependent: :destroy
   has_many :pawn_transactions, dependent: :destroy
   has_many :orders, dependent: :destroy
+  has_many :daily_activities, dependent: :delete_all
+  has_many :lock_ins, dependent: :delete_all
+  has_many :standings_awards, dependent: :destroy
+  # The prize they're saving for (see Goal).
+  belongs_to :goal_shop_item, class_name: "ShopItem", optional: true
 
   # Linking Hackatime gives us their Hackatime ID and a token that can read
   # their projects and hours.
@@ -26,8 +31,11 @@ class User < ApplicationRecord
 
   validates :hca_id, presence: true, uniqueness: true
   validate :granted_roles_are_known
+  validate :time_zone_is_known
   validates :hackatime_uid, uniqueness: { message: "is already linked to someone else here" }, allow_nil: true
 
+  # Everyone shows up in the standings, except accounts Hackatime flags red.
+  scope :rankable, -> { where("hackatime_trust_level IS DISTINCT FROM 'red'") }
   scope :admins, -> { where("granted_roles @> ARRAY[?]::varchar[]", "admin") }
 
   # Finds or creates the user for verified ID token claims and records the
@@ -58,6 +66,25 @@ class User < ApplicationRecord
   def name = [ first_name, last_name ].compact_blank.join(" ").presence || nickname.presence || email
   def greeting_name = first_name.presence || name
 
+  # The name the standings show: their Hack Club nickname, or first name and
+  # last initial. Never a full name.
+  def display_name
+    nickname.presence || [ first_name.presence || "Player", last_name.present? ? "#{last_name[0]}." : nil ].compact.join(" ")
+  end
+
+  # Their days start and end in their own time zone (from their browser, set
+  # once), or UTC until we know it.
+  def zone = ActiveSupport::TimeZone[time_zone.presence || "UTC"] || ActiveSupport::TimeZone["UTC"]
+  def today = Time.current.in_time_zone(zone).to_date
+
+  # The Hackatime projects picked for any of their Rival projects: only time
+  # on these counts toward streaks and standings.
+  def rival_hackatime_projects = projects.pluck(:hackatime_projects).flatten.uniq
+
+  # Their streak from what's stored (ActivitySync.call also asks Hackatime).
+  def streak = ActivitySync.new(self).recompute
+  def streak_piece = Streak.piece_for(streak_days)
+
   def onboarding_finished? = onboarding_finished_at.present?
 
   def hackatime_linked? = hackatime_uid.present? && hackatime_access_token.present?
@@ -77,6 +104,10 @@ class User < ApplicationRecord
   end
 
   private
+
+  def time_zone_is_known
+    errors.add(:time_zone, "isn't a time zone we know") if time_zone.present? && ActiveSupport::TimeZone[time_zone].nil?
+  end
 
   def granted_roles_are_known
     unknown = granted_roles - ROLES

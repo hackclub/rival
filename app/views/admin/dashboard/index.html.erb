@@ -2,6 +2,24 @@
 
 <h1 class="dashboard__title">Admin.</h1>
 
+<%# Are prizes fitting the budget? See Economy. %>
+<section class="admin-economy" aria-labelledby="economy_title">
+  <h2 class="admin-economy__label" id="economy_title">Prize cost per hour coded</h2>
+  <% if @economy.dollars_per_hour %>
+    <p class="admin-economy__number<%= " admin-economy__number--over" if @economy.over_target? %>">
+      <%= number_to_currency @economy.dollars_per_hour %>
+    </p>
+  <% else %>
+    <p class="admin-economy__number">–</p>
+  <% end %>
+  <p class="admin-economy__meta">
+    Aim: about <%= number_to_currency Economy::TARGET_PER_HOUR %> of the <%= number_to_currency Economy::BUDGET_PER_HOUR %> each hour brings in.
+    <%= pluralize number_with_delimiter(@economy.pawns), "pawn" %> owed for <%= number_with_delimiter @economy.hours %> hours shipped
+    (hours, streak bonus and weekly prizes), at <%= number_to_currency Economy::PAWN_DOLLARS, precision: 0 %> a pawn.
+    Approved orders have cost <%= number_to_currency @economy.orders_dollars %> so far.
+  </p>
+</section>
+
 <ul class="admin-links">
   <li>
     <%= link_to admin_users_path, class: "admin-link" do %>

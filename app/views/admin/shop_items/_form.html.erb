@@ -20,14 +20,24 @@
               **field_aria(f, :description) %>
       <% end %>
 
-      <div class="admin-shop-form__pair">
+      <div class="admin-shop-form__pair" data-controller="price-from-cost" data-price-from-cost-dollars-value="<%= Economy::PAWN_DOLLARS %>">
+        <%= render "projects/field", form: f, attribute: :cost_dollars, label: "What it costs us ($)",
+              hint: "Prices it at $#{Economy::PAWN_DOLLARS} a pawn, so prizes fit the budget." do %>
+          <%= f.number_field :cost_dollars, class: "field__input", min: 0.01, step: 0.01, inputmode: "decimal", placeholder: "60",
+                data: { price_from_cost_target: "cost", action: "price-from-cost#fill" }, **field_aria(f, :cost_dollars) %>
+        <% end %>
+
         <%= render "projects/field", form: f, attribute: :price, label: "Price in pawns", required: true do %>
           <div class="admin-shop-form__price">
             <%= pawn_icon %>
             <%= f.number_field :price, class: "field__input", required: true, min: 1, max: ShopItem::MAX_PRICE, step: 1,
-                  inputmode: "numeric", placeholder: "40", **field_aria(f, :price) %>
+                  inputmode: "numeric", placeholder: "15", data: { price_from_cost_target: "price", action: "price-from-cost#edited" },
+                  **field_aria(f, :price) %>
           </div>
         <% end %>
+      </div>
+
+      <div class="admin-shop-form__pair">
 
         <%= render "projects/field", form: f, attribute: :category, label: "Type", required: true do %>
           <%= f.select :category, ShopItem::CATEGORIES.map { [ ShopItem.category_label(it), it ] },

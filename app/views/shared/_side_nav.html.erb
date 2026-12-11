@@ -13,9 +13,22 @@
   </ul>
 
   <div class="side-nav__foot">
+    <%= render "shared/streak_link", days: current_user.streak_days %>
+
     <div class="side-nav__pawns">
       <%= pawn_amount current_user.pawns %>
     </div>
+
+    <%# Turns every sound on or off (sound_toggle_controller.js). %>
+    <button type="button" class="btn btn--sm side-nav__sound" aria-pressed="true"
+            data-controller="sound-toggle" data-action="sound-toggle#toggle">
+      <svg class="side-nav__sound-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 9h4l5-4v14l-5-4H4z" />
+        <path class="side-nav__sound-on" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11" />
+        <path class="side-nav__sound-off" d="M17 9.5l5 5M22 9.5l-5 5" />
+      </svg>
+      Sound
+    </button>
 
     <%= button_to logout_path, method: :delete, class: "btn btn--sm side-nav__leave", form_class: "side-nav__leave-form" do %>
       Leave <span class="btn__icon btn__icon--nudge" aria-hidden="true">→</span>
