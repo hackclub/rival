@@ -164,4 +164,12 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     get root_path
     assert_select "#shop", count: 0
   end
+
+  test "every page uses the Rival favicon, not the Rails default icons" do
+    get root_path
+
+    assert_select "link[rel=icon][type='image/png'][href^='/assets/favicon-']", count: 1
+    assert_select "link[rel=apple-touch-icon][href^='/assets/favicon-']", count: 1
+    assert_select "link[href='/icon.png'], link[href='/icon.svg']", count: 0
+  end
 end
