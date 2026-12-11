@@ -11,6 +11,14 @@
     </p>
   </header>
 
+  <%# Projects are the page; the streak sits beside them on wide screens
+      (above them on narrow ones). %>
+  <div class="projects-layout">
+  <%# Asks Hackatime for fresh days first, so it loads after the page. %>
+  <%= turbo_frame_tag "streak", src: streak_path, loading: :lazy, class: "streak-frame" do %>
+    <div class="streak-strip streak-strip--loading" role="status">Loading streak…</div>
+  <% end %>
+
   <ul class="project-grid" role="list">
     <% @projects.each do |project| %>
       <% form_project = @form_project&.id == project.id ? @form_project : project %>
@@ -28,6 +36,13 @@
       </button>
     </li>
   </ul>
+  </div>
 
   <%= render "projects/project_dialog", project: @new_project %>
 </div>
+
+<% if @hackatime_prompt %>
+  <div data-controller="dialog" data-dialog-open-value="true">
+    <%= render "projects/hackatime_prompt", project: @hackatime_prompt %>
+  </div>
+<% end %>

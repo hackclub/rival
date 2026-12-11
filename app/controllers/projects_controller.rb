@@ -11,16 +11,18 @@ class ProjectsController < DashboardController
 
   def index
     @open_project_id = params[:project].to_i if params[:project].present?
+    # Just made, with Hackatime still to link: the popup asking them to.
+    @hackatime_prompt = current_user.projects.find_by(id: params[:hackatime]) if params[:hackatime].present? && !current_user.hackatime_linked?
     load_page
   end
 
   def create
-    @new_project = current_user.projects.new(project_params)
+    @new_project = current_user.projects.new(new_project_params)
 
     if @new_project.save
-      # First project without Hackatime: link it straight away, so hours count
-      # from the start. Hackatime sends them back to this project's popup.
-      return redirect_to new_hackatime_link_path(project: @new_project.id) unless current_user.hackatime_linked?
+      # Not linked yet: next comes a popup that explains Hackatime and offers
+      # to link it (never a straight redirect off to another site).
+      return redirect_to projects_path(hackatime: @new_project.id) unless current_user.hackatime_linked?
 
       redirect_to projects_path(project: @new_project.id), notice: "#{@new_project.name} is ready. Good luck!"
     else
@@ -81,6 +83,11 @@ class ProjectsController < DashboardController
   def render_page_with_errors
     load_page
     render :index, status: :unprocessable_content
+  end
+
+  # A new project starts with its name and what it is; the rest comes later.
+  def new_project_params
+    params.expect(project: [ :name, :description ])
   end
 
   def project_params

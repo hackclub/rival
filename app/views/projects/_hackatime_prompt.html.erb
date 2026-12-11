@@ -1,0 +1,45 @@
+<%# locals: (project:) -%>
+<%# Right after making a project, for people who haven't linked Hackatime:
+    what it is, and a button to link it (or skip, to the project's popup). %>
+<% id = dom_id(project, :hackatime_prompt) %>
+<dialog class="modal hackatime-prompt" data-dialog-target="dialog" aria-labelledby="<%= id %>_title"
+        aria-describedby="<%= id %>_body" data-onboarding="hackatime-prompt">
+  <div class="modal__panel">
+    <header class="modal__head">
+      <div class="hackatime-prompt__brand">
+        <%= image_tag "hackatime.png", alt: "", class: "hackatime-prompt__logo", width: 64, height: 64 %>
+        <div>
+          <p class="hackatime-prompt__kicker"><%= project.name %> is ready.</p>
+          <h2 class="modal__title" id="<%= id %>_title">Now, make your hours count.</h2>
+        </div>
+      </div>
+      <%= link_to "×", projects_path(project: project.id), class: "modal__close", aria: { label: "Close" },
+                  data: { onboarding: "hackatime-later" } %>
+    </header>
+
+    <p class="hackatime-prompt__body" id="<%= id %>_body">
+      <strong>Hackatime</strong> counts the time you spend coding on this bot. Every hour it counts becomes a pawn
+      to spend in the shop.
+    </p>
+
+    <ul class="hackatime-prompt__points" role="list">
+      <li><%= image_tag "hackatime.png", alt: "", class: "hackatime-prompt__bullet-logo", width: 20, height: 20 %> A free plugin for your code editor, made by Hack Club. It only notices when you're coding.</li>
+      <li><span aria-hidden="true">↩</span> Linking takes a minute: sign in on Hackatime and you'll come straight back here.</li>
+      <li><span aria-hidden="true">✓</span> Everything since <%= Hackatime::START_DATE.to_fs(:long) %> counts, even what you coded before linking.</li>
+    </ul>
+
+    <p class="field__hint">
+      Haven't set it up in your editor yet? Do that first at <%= external_link_to "hackatime.hackclub.com", Hackatime::SITE %>.
+    </p>
+
+    <div class="modal__actions">
+      <%= link_to "Later", projects_path(project: project.id), class: "btn", data: { onboarding: "hackatime-later" } %>
+      <%# Off to another site, so Turbo stays out of it. %>
+      <%= link_to new_hackatime_link_path(project: project.id), class: "btn btn--primary", autofocus: true,
+                  data: { turbo: false, onboarding: "hackatime-link" } do %>
+        <%= image_tag "hackatime.png", alt: "", class: "btn__logo", width: 22, height: 22 %>
+        Link Hackatime <span class="btn__icon btn__icon--nudge" aria-hidden="true">→</span>
+      <% end %>
+    </div>
+  </div>
+</dialog>

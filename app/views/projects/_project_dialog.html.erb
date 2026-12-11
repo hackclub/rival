@@ -2,14 +2,15 @@
 <%# A project's popup: its form, what's left before shipping, and delete /
     save / ship. `saved` is the project as stored, for the title, cover and
     checklist; `project` may hold changes the server just rejected. Creating
-    a project uses the same popup with fewer parts. `show_flash` repeats the
+    a project uses the same popup with just the name: the rest is filled in
+    once it exists. `show_flash` repeats the
     page's flash here when the popup reopens after saving, since it covers
     the page. %>
 <% editing = saved.persisted? %>
 <% id = dom_id(saved) %>
 <% form_id = "#{id}_form" %>
 <% current_cover = url_for(saved.cover_image.variant(:card)) if editing && saved.cover_image.attached? %>
-<dialog class="modal modal--wide" data-dialog-target="dialog" aria-labelledby="<%= id %>_title"
+<dialog class="modal<%= " modal--wide" if editing %>" data-dialog-target="dialog" aria-labelledby="<%= id %>_title"
         data-action="click->dialog#closeOnBackdrop">
   <div class="modal__panel">
     <header class="modal__head">
@@ -24,13 +25,15 @@
     <% end %>
 
     <%= form_with model: project, id: form_id, namespace: id, class: "project-form",
-                  data: { controller: "cover-upload", turbo: (false unless editing || current_user.hackatime_linked?) } do |f| %>
+                  data: { controller: editing ? "cover-upload" : "project-ideas",
+                          project_ideas_ideas_value: (ProjectIdeas::GAMES.to_json unless editing) } do |f| %>
       <% if project.errors.any? %>
         <p class="project-form__summary" role="alert">
           Almost! Fix the <%= "field".pluralize(project.errors.attribute_names.size) %> marked below<%= " and pick your cover image again" if project.errors.exclude?(:cover_image) && project.attachment_changes.key?("cover_image") %>.
         </p>
       <% end %>
 
+      <% if editing %>
       <div class="project-form__columns">
         <div class="project-form__column">
           <%= render "projects/field", form: f, attribute: :name, label: "Name", required: true do %>
@@ -93,21 +96,52 @@
               <% if project.errors[:hackatime_projects].any? %>
                 <p class="field__error" role="alert"><%= project.errors.full_messages_for(:hackatime_projects).first %></p>
               <% end %>
-            <% elsif editing %>
-              <div class="hackatime-slot">
-                <span class="hackatime-slot__text">Link Hackatime so the time you spend on this counts.</span>
-                <%# Off to another site, so Turbo stays out of it. %>
-                <%= link_to "Link", new_hackatime_link_path(project: saved.id), class: "btn btn--sm", data: { turbo: false } %>
-              </div>
             <% else %>
-              <div class="hackatime-slot">
-                <span class="hackatime-slot__icon" aria-hidden="true">⏱</span>
-                <span class="hackatime-slot__text">After you create this, you'll link Hackatime so your time counts.</span>
+              <div class="hackatime-slot hackatime-slot--unlinked">
+                <%= image_tag "hackatime.png", alt: "", class: "hackatime-slot__logo", width: 40, height: 40 %>
+                <span class="hackatime-slot__text">
+                  <strong>Hackatime</strong> counts the time you spend coding, and your hours become pawns.
+                  Everything since <%= Hackatime::START_DATE.to_fs(:long) %> counts, so link it whenever you're ready.
+                </span>
+                <%# Off to another site, so Turbo stays out of it. %>
+                <%= link_to "Link", new_hackatime_link_path(project: saved.id), class: "btn btn--sm", data: { turbo: false, onboarding: "hackatime-link" } %>
               </div>
             <% end %>
           </div>
         </div>
       </div>
+      <% else %>
+        <%# Creating takes the name and what it is; Hackatime comes right after,
+            and the rest whenever they're ready. %>
+        <p class="new-project__lede">Name your bot and say what it does. The rest can wait.</p>
+        <div class="new-project__ideas" role="group" aria-labelledby="<%= id %>_ideas_label" data-onboarding="ideas">
+          <span class="new-project__ideas-label" id="<%= id %>_ideas_label">Need an idea?</span>
+          <% ProjectIdeas::GAMES.each_key do |game| %>
+            <button type="button" class="new-project__idea" aria-pressed="false"
+                    data-action="project-ideas#pick" data-project-ideas-target="game"
+                    data-project-ideas-game-param="<%= game %>"><%= game %></button>
+          <% end %>
+          <button type="button" class="new-project__shuffle" data-action="project-ideas#shuffle">shuffle</button>
+        </div>
+        <%= render "projects/field", form: f, attribute: :name, label: "Name", required: true do %>
+          <%= f.text_field :name, class: "field__input new-project__name", required: true, maxlength: Project::NAME_MAX_LENGTH,
+                placeholder: "Knight Rider", autocomplete: "off", spellcheck: false, autofocus: true,
+                data: { project_ideas_target: "name" }, **field_aria(f, :name) %>
+        <% end %>
+        <%= render "projects/field", form: f, attribute: :description, label: "What are you making?", required: true do %>
+          <%= f.text_area :description, class: "field__input field__input--area", required: true, rows: 3,
+                maxlength: Project::DESCRIPTION_MAX_LENGTH, placeholder: "A chess bot that only moves knights. It loses a lot.",
+                data: { project_ideas_target: "description" }, **field_aria(f, :description) %>
+        <% end %>
+        <div class="new-project__later">
+          <span class="new-project__later-label">Later, before you ship</span>
+          <ul class="new-project__steps">
+            <% [ "GitHub repo", "Cover", "Demo" ].each do |step| %>
+              <li><%= step %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
     <% end %>
 
     <% todo = editing ? saved.ship_requirements.reject(&:met) : [] %>

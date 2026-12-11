@@ -152,6 +152,7 @@
 }
 
 .guide__skip,
+.guide__mute,
 .guide__next {
   padding: var(--space-1) 0;
   border: 0;
@@ -160,7 +161,8 @@
   cursor: pointer;
 }
 
-.guide__skip {
+.guide__skip,
+.guide__mute {
   color: var(--color-muted);
   white-space: nowrap;
   font-size: var(--text-xs);
@@ -168,7 +170,8 @@
   text-underline-offset: 3px;
 }
 
-.guide__skip:hover { color: var(--color-ink); }
+.guide__skip:hover,
+.guide__mute:hover { color: var(--color-ink); }
 
 .guide__hint {
   margin-left: auto;
@@ -218,10 +221,17 @@
    included (he's moved into the open popup, since nothing outside a modal
    <dialog> can show over it). The popup keeps its size and place under him;
    it just gets room at the end to scroll its last part up past him. */
-.modal--guided .modal__panel::after {
+.modal--guided.modal--wide .modal__panel::after {
   content: "";
   display: block;
   height: calc(var(--guide-h, 9rem) + var(--guide-head));
+}
+
+/* A short popup (making a new project) needs no scroll room: it just sits
+   in the space above him. */
+.modal--guided:not(.modal--wide) {
+  margin-bottom: calc(var(--guide-h, 9rem) + var(--guide-head));
+  max-height: calc(100dvh - var(--guide-h, 9rem) - var(--guide-head) - 2 * var(--space-4));
 }
 
 :root { --guide-head: 4.25rem; }

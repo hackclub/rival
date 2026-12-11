@@ -3,9 +3,10 @@
     <template> is one thing he says. Edit the words freely, but keep the
     data-line names. %>
 <div class="guide" data-controller="onboarding" hidden
-     data-onboarding-user-value="<%= current_user.id %>"
+     data-onboarding-user-value="<%= "#{current_user.id}-#{current_user.created_at.to_i}" %>"
      data-onboarding-page-value="<%= controller_path %>"
      data-onboarding-has-projects-value="<%= current_user.projects.exists? %>"
+     data-onboarding-hackatime-linked-value="<%= current_user.hackatime_linked? %>"
      data-onboarding-url-value="<%= onboarding_path %>">
   <div class="guide__scrim" hidden></div>
 
@@ -18,6 +19,7 @@
       <div class="guide__choices" hidden></div>
       <div class="guide__foot">
         <button type="button" class="guide__skip">skip the tour</button>
+        <button type="button" class="guide__mute">sound on</button>
         <span class="guide__hint" hidden></span>
         <button type="button" class="guide__next">...next</button>
       </div>
@@ -52,42 +54,44 @@
   <template data-line="create" data-hint="click the + card">
     Now let's make your first project. Click the <strong>New project</strong> card to start one.
   </template>
+  <template data-line="form-ideas">
+    Not sure what to build? Grab an <strong>idea</strong> up here. <strong>Wordle</strong> and <strong>Connect Four</strong>
+    make great first bots. I'll fill in a starter, and you can change every word of it.
+  </template>
   <template data-line="form-name" data-hint="type a name to go on">
-    First, give it a <strong>name</strong>. Something short that people will remember. Don't worry, you can edit it later.
+    First, give it a <strong>name</strong>. Something short that people will remember. Stuck? Grab an idea from up top.
   </template>
   <template data-line="form-description" data-hint="write a line to go on">
     Now tell people <strong>what you're making</strong>. A sentence or two is plenty: which game, and how your bot plays it.
   </template>
-  <template data-line="form-repo">
-    Next, the <strong>GitHub repo</strong> your code lives in. It has to be public so reviewers can read it.
-    No repo yet? Skip it for now, but you'll need one before you ship.
-  </template>
-  <template data-line="form-demo">
-    A <strong>demo link</strong> lets people try your bot. Skip it for now if you like, but you'll need one before you ship.
-  </template>
-  <template data-line="form-cover">
-    The <strong>cover image</strong> is the first thing people see. A screenshot is perfect.
-    It's fine to add it later, as long as it's there before you ship.
-  </template>
-  <% if current_user.hackatime_linked? %>
-    <template data-line="form-hackatime">
-      These are your <strong>Hackatime projects</strong>. Tick the ones you build this bot in, so your hours count.
-      Nothing here yet? Pick them later, once you've coded a bit.
-    </template>
-  <% else %>
-    <template data-line="form-hackatime">
-      <strong>Hackatime</strong> tracks the time you spend coding, and that's how your hours get counted.
-      When you create this, I'll send you over to link it. Come straight back!
-    </template>
-  <% end %>
   <template data-line="form-create" data-hint="click Create project">
-    That's all for now. Hit <strong>Create project</strong> when you're ready!
+    That's all for now! The repo, cover and demo can wait. Hit <strong>Create project</strong> when you're ready.
   </template>
 
-  <%# After it's made %>
-  <template data-line="created">
-    Ta-da! <strong data-slot="project">Your project</strong> is saved. Once it has a repo, a cover, a demo and some hours,
-    come back here and hit <strong>Ship!</strong>
+  <%# After it's made: Hackatime (asked, never forced), then the project %>
+  <template data-line="hackatime-prompt">
+    Ta-da, <strong data-slot="project">your project</strong> exists! Now the important bit: <strong>Hackatime</strong>.
+    It's how the time you spend coding turns into pawns.
+  </template>
+  <template data-line="hackatime-ask" data-hint="link it, or pick later">
+    Linking takes a minute, and I'll be right here when you get back. Or pick <strong>Later</strong>, and do it from your project.
+  </template>
+  <template data-line="hackatime-linked">
+    Welcome back, Hackatime is linked! Once you've coded a bit, pick this bot's projects here and hit <strong>Save</strong>.
+  </template>
+  <template data-line="hackatime-ready">
+    You've linked <strong>Hackatime</strong> already, nice. Pick the projects you build this bot in here and hit <strong>Save</strong>.
+    Nothing there yet? Come back once you've coded a bit.
+  </template>
+  <template data-line="hackatime-failed" data-choices="Try again|I'll do it later">
+    Hmm, Hackatime didn't get linked that time. Want to try again?
+  </template>
+  <template data-line="hackatime-later">
+    No problem! Every hour since <%= Hackatime::START_DATE.to_fs(:long) %> counts, whenever you link it. The <strong>Link</strong> button lives right here.
+  </template>
+  <template data-line="created-ship">
+    To <strong>ship</strong> it, it needs a GitHub repo, a cover, a demo and some hours.
+    No rush: fill them in as you build, then hit <strong>Ship!</strong>
   </template>
   <template data-line="go-shop" data-hint="click Shop">
     One last stop. Let's go see what all those hours are for: click <strong>Shop</strong> in the menu.
@@ -95,9 +99,81 @@
   <template data-line="go-projects" data-hint="click Projects">
     Psst, we're not done yet! Head back to <strong>Projects</strong> and let's make your first one.
   </template>
+  <template data-line="go-projects-finish" data-hint="click Projects">
+    Psst, we're not done yet! Head back to <strong>Projects</strong> and let's finish setting up your project.
+  </template>
   <template data-line="shop">
     This is the shop! Every hour you code earns you one <strong>pawn</strong>, and you can trade pawns
     for anything in here. It's all totally free.
+  </template>
+  <template data-line="goal" data-hint="click Save for this">
+    Pick something to <strong>save for</strong>. Anything you like the look of: hit <strong>Save for this</strong> on it,
+    and I'll keep count on your Projects page. You can change it anytime.
+  </template>
+  <template data-line="goal-set">
+    Great pick! Every hour you code gets you closer. And there are a couple of ways to get there faster...
+  </template>
+  <template data-line="go-standings" data-hint="click Standings">
+    Let's check out the competition: click <strong>Standings</strong> in the menu.
+  </template>
+  <template data-line="standings">
+    This is the <strong>Standings</strong>, Rival's leaderboard. Everyone is ranked by the hours they've coded
+    on their Rival projects <strong>this week</strong>, and you'll see exactly how far ahead or behind your neighbors you are.
+  </template>
+  <template data-line="standings-prizes">
+    Every Monday the <strong>top three</strong> win bonus pawns (<%= Standings::PRIZES.map { "+#{it}" }.to_sentence %>),
+    as long as they coded at least <strong><%= Standings::PRIZE_MIN_SECONDS / 3600 %> hours</strong> that week. Then the board resets. So a new week means anyone can win, even you. <strong>All-time</strong> shows the longest streaks ever.
+  </template>
+  <template data-line="go-streak" data-hint="click your streak">
+    Now the other way to get ahead: your <strong>streak</strong>. Click the little calendar down here to see yours.
+  </template>
+  <template data-line="streak">
+    This is your <strong>streak</strong>. Code <strong><%= Streak::COUNTED_SECONDS / 60 %> minutes a day</strong> on a Rival project
+    and I get promoted. Watch!
+  </template>
+  <%# The board at every piece (showLadder), each with what it takes. %>
+  <% piece_extras = {
+       pawn: "Every journey starts somewhere!",
+       knight: "You also get a rest token, so a day off won't break your streak.",
+       bishop: "A full week! Plus another rest token.",
+       rook: "Two weeks strong.",
+       queen: "The top of the board. Long live the Queen!"
+     } %>
+  <% Streak::PIECES.each do |piece| %>
+    <template data-board="<%= piece.key %>"><%= render "streaks/board", piece:, promoted: true %></template>
+    <template data-line="piece-<%= piece.key %>">
+      Day <%= piece.from_day %>: <strong><%= piece.name %></strong>!
+      <% if piece.multiplier > 1 %>Your hours earn <strong><%= piece.multiplier_label %></strong> pawns.<% end %>
+      <%= piece_extras[piece.key] %>
+    </template>
+  <% end %>
+  <template data-line="streak-day-done">
+    <strong data-slot="day">This day</strong>: you coded <span data-slot="time">enough</span>, so it counted.
+    The piece shows your rank that day.
+  </template>
+  <template data-line="streak-day-rest">
+    <strong data-slot="day">This day</strong> you didn't code, but a <strong>rest token</strong> covered it. You get one every
+    time you reach a new piece, so a day off won't break your streak.
+  </template>
+  <template data-line="streak-day-missed">
+    <strong data-slot="day">This day</strong> you missed with no rest token left, so you dropped <strong>one piece</strong>.
+    Not back to zero, just one step down.
+  </template>
+  <template data-line="streak-day-empty">
+    <strong data-slot="day">This day</strong> didn't count toward a streak. No worries, every day is a fresh start.
+  </template>
+  <template data-line="streak-day-today">
+    And <strong>today</strong> is still open. Code <%= Streak::COUNTED_SECONDS / 60 %> minutes before midnight and it counts.
+  </template>
+  <template data-line="streak-setup">
+    Once Hackatime is linked to your project, your days show up right here, one piece at a time.
+  </template>
+  <template data-line="streak-next">
+    And up here is how far away your next piece is. Keep it going!
+  </template>
+  <template data-line="lock-in">
+    Feeling brave? <strong>Lock in</strong> a week: promise up to <%= LockIn::TIERS.keys.max %> hours on one project and ship it by Sunday,
+    and you get up to <strong>+<%= LockIn::TIERS.values.max %> bonus pawns</strong>. Miss and you lose nothing, but no take-backs once it's locked!
   </template>
   <template data-line="done" data-next="let's go!">
     With that, you're all set. I can't wait to see what you build...
