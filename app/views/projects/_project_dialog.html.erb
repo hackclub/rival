@@ -44,8 +44,8 @@
                   **field_aria(f, :description) %>
           <% end %>
 
-          <%= render "projects/field", form: f, attribute: :repo_url, label: "GitHub Repo", required: true do %>
-            <%= f.text_field :repo_url, class: "field__input", inputmode: "url", required: true, spellcheck: false,
+          <%= render "projects/field", form: f, attribute: :repo_url, label: "GitHub Repo" do %>
+            <%= f.text_field :repo_url, class: "field__input", inputmode: "url", spellcheck: false,
                   placeholder: "https://github.com/you/knight-rider", **field_aria(f, :repo_url) %>
           <% end %>
 

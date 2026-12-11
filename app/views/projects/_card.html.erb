@@ -6,6 +6,6 @@
   <span class="project-card__body">
     <span class="project-card__name"><%= project.name %></span>
     <span class="project-card__description"><%= project.description %></span>
-    <span class="project-card__repo"><%= project_repo_slug(project) %></span>
+    <% if project.repo_url %><span class="project-card__repo"><%= project_repo_slug(project) %></span><% end %>
   </span>
 </button>

@@ -58,9 +58,9 @@
   <template data-line="form-description" data-hint="write a line to go on">
     Now tell people <strong>what you're making</strong>. A sentence or two is plenty: which game, and how your bot plays it.
   </template>
-  <template data-line="form-repo" data-hint="paste a link to go on">
+  <template data-line="form-repo">
     Next, the <strong>GitHub repo</strong> your code lives in. It has to be public so reviewers can read it.
-    No repo yet? Make an empty one and paste its link.
+    No repo yet? Skip it for now, but you'll need one before you ship.
   </template>
   <template data-line="form-demo">
     A <strong>demo link</strong> lets people try your bot. Skip it for now if you like, but you'll need one before you ship.
@@ -86,7 +86,7 @@
 
   <%# After it's made %>
   <template data-line="created">
-    Ta-da! <strong data-slot="project">Your project</strong> is saved. Once it has a cover, a demo and some hours,
+    Ta-da! <strong data-slot="project">Your project</strong> is saved. Once it has a repo, a cover, a demo and some hours,
     come back here and hit <strong>Ship!</strong>
   </template>
   <template data-line="go-shop" data-hint="click Shop">

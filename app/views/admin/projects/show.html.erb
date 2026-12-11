@@ -16,7 +16,7 @@
          "ID" => @project.id,
          "Owner" => link_to(@project.user.name || "User ##{@project.user_id}", admin_user_path(@project.user)),
          "Name" => @project.name,
-         "GitHub repo" => external_link_to(@project.repo_url, @project.repo_url),
+         "GitHub repo" => @project.repo_url && external_link_to(@project.repo_url, @project.repo_url),
          "Demo link" => @project.demo_url && external_link_to(@project.demo_url, @project.demo_url),
          "Cover image" => cover && "#{cover.filename} · #{cover.content_type} · #{number_to_human_size(cover.byte_size)}",
          "Created" => @project.created_at,

@@ -31,7 +31,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
       assert_select "input[name='project[name]'][required]"
       assert_select "textarea[name='project[description]'][required]"
       assert_select "input[name='project[demo_url]']:not([required])"
-      assert_select "input[name='project[repo_url]'][required]"
+      assert_select "input[name='project[repo_url]']:not([required])"
     end
     assert_select "button[type=submit][form=new_project_form]", text: /Create project/
     assert_select "[data-dialog-open-value=true]", count: 0
@@ -92,6 +92,22 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_hackatime_link_path(project: project.id), "links Hackatime first"
     assert project.cover_image.attached?
     assert_equal "https://github.com/fiona/snake", project.repo_url
+  end
+
+  test "a project can be created without a repo, and asks for one before shipping" do
+    sign_in_as sub: users(:fiona).hca_id
+    users(:fiona).update!(hackatime_uid: "42", hackatime_access_token: "t")
+
+    assert_difference -> { users(:fiona).projects.count } do
+      post projects_path, params: valid_params(repo_url: "")
+    end
+    project = users(:fiona).projects.order(:id).last
+    assert_nil project.repo_url
+    assert_redirected_to projects_path(project: project.id)
+
+    follow_redirect!
+    assert_select "#project_#{project.id}_note", text: /Finish the requirements before shipping: add its GitHub repo, add a cover image/
+    assert_select ".project-card__repo", count: users(:fiona).projects.where.not(repo_url: nil).count
   end
 
   test "creating once Hackatime is linked opens the new project" do

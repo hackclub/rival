@@ -19,11 +19,21 @@ class ProjectTest < ActiveSupport::TestCase
     end
   end
 
-  test "name, description and repo are required" do
-    project = users(:fiona).projects.new
+  test "name and description are required; the repo can wait until shipping" do
+    project = users(:fiona).projects.new(repo_url: "  ")
 
     assert_not project.valid?
-    assert_equal %i[ name description repo_url ], project.errors.attribute_names
+    assert_equal %i[ name description ], project.errors.attribute_names
+    assert_nil project.repo_url, "a blank repo is stored as none"
+  end
+
+  test "a project without a repo can't ship until it has one" do
+    project = new_project(repo_url: nil)
+
+    repo = project.ship_requirements.find { it.key == :repo_url }
+    assert_not repo.met
+    assert_equal "add its GitHub repo", repo.todo
+    assert_not project.ready_to_ship?
   end
 
   test "the repo must be a github.com repo link, checked without calling GitHub" do

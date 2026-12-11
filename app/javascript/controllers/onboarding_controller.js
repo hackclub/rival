@@ -132,7 +132,7 @@ export default class extends Controller {
     return [
       { line: "form-name", el: field("name"), gate: true, focus: true },
       { line: "form-description", el: field("description"), gate: true, focus: true },
-      { line: "form-repo", el: field("repo_url"), gate: true, focus: true },
+      { line: "form-repo", el: field("repo_url"), focus: true },
       { line: "form-demo", el: field("demo_url"), focus: true },
       { line: "form-cover", el: dialog.querySelector('[data-onboarding="cover"]') },
       { line: "form-hackatime", el: dialog.querySelector('[data-onboarding="hackatime"]') },

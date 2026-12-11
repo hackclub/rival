@@ -23,14 +23,13 @@ class Project < ApplicationRecord
 
   normalizes :name, with: ->(value) { value.squish }
   normalizes :description, with: ->(value) { value.strip }
-  normalizes :repo_url, with: ->(value) { GithubRepo.parse(value)&.url || value.strip }
+  normalizes :repo_url, with: ->(value) { GithubRepo.parse(value)&.url || value.strip.presence }
   normalizes :demo_url, with: ->(value) { normalize_web_url(value) }
   # From the form's checkboxes, which send a blank so unticking them all works.
   normalizes :hackatime_projects, with: ->(names) { Array(names).map { it.to_s.strip }.compact_blank.uniq }
 
   validates :name, presence: true, length: { maximum: NAME_MAX_LENGTH }
   validates :description, presence: true, length: { maximum: DESCRIPTION_MAX_LENGTH }
-  validates :repo_url, presence: true
   validate :repo_url_is_a_public_github_repo, if: -> { repo_url.present? && will_save_change_to_repo_url? }
   validate :demo_url_is_a_web_address, if: -> { demo_url.present? }
   validates_image :cover_image
@@ -53,6 +52,7 @@ class Project < ApplicationRecord
   # finishes the sentence "Before shipping, ...".
   def ship_requirements
     [
+      ShipRequirement.new(:repo_url, "GitHub repo", repo_url.present?, "add its GitHub repo"),
       ShipRequirement.new(:cover_image, "Cover image", cover_image.attached?, "add a cover image"),
       ShipRequirement.new(:demo_url, "Demo link", demo_url.present?, "add a demo link"),
       ShipRequirement.new(:hackatime, "Hackatime projects", hackatime_linked? && hackatime_projects.any?,
