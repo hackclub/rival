@@ -26,11 +26,35 @@
 
 /* Grid + cards ----------------------------------------------------------- */
 
+/* Projects first; the streak card beside them once there's room, kept in
+   view while the projects scroll. */
+.projects-layout {
+  display: grid;
+  gap: var(--space-6);
+  margin-top: var(--space-6);
+}
+
+@media (min-width: 68rem) {
+  .projects-layout {
+    grid-template-columns: minmax(0, 1fr) clamp(20rem, 30vw, 26rem);
+    align-items: start;
+    gap: var(--space-7);
+  }
+  .projects-layout > .streak-frame {
+    position: sticky;
+    top: var(--space-5);
+    grid-column: 2;
+    grid-row: 1;
+    margin-top: 0;
+  }
+  .projects-layout > .project-grid { grid-row: 1; }
+}
+
 .project-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
   gap: var(--space-6);
-  margin: var(--space-7) 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -472,19 +496,16 @@
   font-size: var(--text-sm);
 }
 
-.hackatime-slot__icon {
-  display: grid;
+/* Hackatime's own logo, beside what it does. */
+.hackatime-slot__logo {
   flex: none;
-  place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border: var(--border);
-  border-radius: 50%;
-  background: var(--color-surface);
-  color: var(--color-ink);
+  width: 2.5rem;
+  height: 2.5rem;
 }
 
-.hackatime-slot__text { flex: 1; }
+.hackatime-slot__text { flex: 1; line-height: 1.5; }
+
+.hackatime-slot--unlinked .hackatime-slot__text strong { color: var(--color-ink); }
 
 /* Hackatime project picker: a dropdown of checkboxes. */
 .ht-picker { display: grid; gap: var(--space-2); }
@@ -613,6 +634,164 @@
   font-size: var(--text-xs);
   text-align: right;
 }
+
+/* New project: just the name, set big ---------------------------------- */
+
+.new-project__lede {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  color: var(--color-ink-soft);
+  font-size: var(--text-lg);
+  line-height: 1.5;
+}
+
+.new-project__name {
+  min-height: 4.25rem;
+  padding: var(--space-2) var(--space-4);
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
+  font-style: italic;
+  line-height: 1.1;
+}
+
+.new-project__name:focus-visible { box-shadow: 5px 5px 0 var(--color-accent); }
+
+.new-project__later {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-4);
+  border-top: var(--border-width) dashed var(--color-rule);
+}
+
+.new-project__later-label {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.new-project__steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.new-project__steps li {
+  padding: 0.15rem var(--space-2);
+  border: var(--border-width) dashed var(--color-rule);
+  border-radius: 999px;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+
+/* "Need an idea?": each game fills in a starter; shuffle picks any. */
+.new-project__ideas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) 0.375rem;
+}
+
+.new-project__ideas-label {
+  margin-right: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.new-project__idea {
+  padding: 0.25rem 0.625rem;
+  border: var(--border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.new-project__idea:hover { transform: translate(-1px, -1px); box-shadow: 2px 2px 0 var(--color-ink); }
+
+.new-project__idea[aria-pressed="true"] {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.new-project__shuffle {
+  margin-left: var(--space-1);
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.new-project__shuffle:hover { color: var(--color-ink); }
+
+/* Linking Hackatime, right after making a project ----------------------- */
+
+/* Hackatime's logo beside the heading, tipped a little like a sticker. */
+.hackatime-prompt__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.hackatime-prompt__logo {
+  flex: none;
+  width: 4rem;
+  height: 4rem;
+  transform: rotate(-6deg);
+}
+
+.hackatime-prompt__bullet-logo { width: 1.25rem; height: 1.25rem; margin-top: 0.1rem; }
+
+.btn__logo { flex: none; width: 1.375rem; height: 1.375rem; }
+
+.hackatime-prompt__kicker {
+  margin: 0 0 var(--space-2);
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.hackatime-prompt__body {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-lg);
+  line-height: 1.5;
+}
+
+.hackatime-prompt__points {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-4);
+  border: var(--border-width) dashed var(--color-rule);
+  border-radius: var(--radius-sm);
+  list-style: none;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.hackatime-prompt__points li {
+  display: grid;
+  grid-template-columns: 1.5rem 1fr;
+  gap: var(--space-2);
+}
+
+.hackatime-prompt .modal__actions { margin-top: var(--space-5); }
+
+.hackatime-prompt .modal__close { color: inherit; text-decoration: none; }
 
 /* Small confirm popups (delete, ship) ------------------------------------ */
 

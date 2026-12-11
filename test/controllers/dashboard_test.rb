@@ -28,10 +28,10 @@ class DashboardTest < ActionDispatch::IntegrationTest
     get shop_path
     assert_response :success
     assert_select "nav.side-nav[aria-label=Main]" do
-      assert_select "a.side-nav__link", count: 2
+      assert_select "a.side-nav__link", count: 3
       assert_select "a[aria-current=page][href='#{shop_path}']", text: /Shop/
       assert_select "a[aria-current=page]", count: 1
-      assert_select "img.side-nav__icon[alt='']", count: 2
+      assert_select "img.side-nav__icon[alt='']", count: 3
       assert_select "form[action='#{logout_path}'] button", text: /Leave/
     end
   end

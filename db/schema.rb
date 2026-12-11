@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_12_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -42,6 +42,40 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_120000) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "daily_activities", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.date "day", null: false
+    t.jsonb "hackatime_seconds", default: {}, null: false
+    t.integer "seconds", default: 0, null: false
+    t.decimal "multiplier", precision: 4, scale: 2, default: "1.0", null: false
+    t.bigint "ship_id"
+    t.datetime "fetched_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["day"], name: "index_daily_activities_on_day"
+    t.index ["ship_id"], name: "index_daily_activities_on_ship_id"
+    t.index ["user_id", "day"], name: "index_daily_activities_on_user_id_and_day", unique: true
+    t.index ["user_id"], name: "index_daily_activities_on_user_id"
+  end
+
+  create_table "lock_ins", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "project_id"
+    t.date "week_start", null: false
+    t.date "locked_on", null: false
+    t.integer "target_hours", null: false
+    t.integer "bonus_pawns", null: false
+    t.datetime "settled_at"
+    t.integer "paid_pawns"
+    t.integer "seconds"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id"], name: "index_lock_ins_on_project_id"
+    t.index ["settled_at"], name: "index_lock_ins_on_settled_at"
+    t.index ["user_id", "week_start"], name: "index_lock_ins_on_user_id_and_week_start", unique: true
+    t.index ["user_id"], name: "index_lock_ins_on_user_id"
+  end
+
   create_table "orders", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "shop_item_id"
@@ -53,13 +87,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_120000) do
     t.datetime "reviewed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "cost_cents"
     t.index ["reviewer_id"], name: "index_orders_on_reviewer_id"
     t.index ["shop_item_id"], name: "index_orders_on_shop_item_id"
     t.index ["status", "created_at"], name: "index_orders_on_status_and_created_at"
     t.index ["user_id", "created_at"], name: "index_orders_on_user_id_and_created_at"
     t.index ["user_id"], name: "index_orders_on_user_id"
     t.check_constraint "price > 0", name: "orders_price_positive"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'approved'::character varying, 'rejected'::character varying, 'cancelled'::character varying]::text[])", name: "orders_status_known"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text, 'cancelled'::character varying::text])", name: "orders_status_known"
   end
 
   create_table "pawn_transactions", force: :cascade do |t|
@@ -100,6 +135,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_120000) do
     t.string "status", default: "pending", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "streak_bonus_pawns", default: 0, null: false
     t.index ["project_id"], name: "index_ships_on_project_id"
     t.index ["status"], name: "index_ships_on_status"
     t.index ["user_id"], name: "index_ships_on_user_id"
@@ -113,8 +149,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_120000) do
     t.boolean "available", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "cost_cents"
     t.index ["available", "category", "price"], name: "index_shop_items_on_available_and_category_and_price"
     t.check_constraint "price > 0", name: "shop_items_price_positive"
+  end
+
+  create_table "standings_awards", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.date "week_start", null: false
+    t.integer "place", null: false
+    t.integer "pawns", null: false
+    t.integer "seconds", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_standings_awards_on_user_id"
+    t.index ["week_start", "place"], name: "index_standings_awards_on_week_start_and_place", unique: true
   end
 
   create_table "users", force: :cascade do |t|
@@ -137,7 +186,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_120000) do
     t.datetime "hackatime_linked_at"
     t.datetime "onboarding_finished_at"
     t.integer "pawns", default: 0, null: false
+    t.string "time_zone"
+    t.integer "streak_days", default: 0, null: false
+    t.integer "longest_streak_days", default: 0, null: false
+    t.datetime "activity_synced_at"
+    t.bigint "goal_shop_item_id"
+    t.datetime "goal_set_at"
     t.index ["email"], name: "index_users_on_email"
+    t.index ["goal_shop_item_id"], name: "index_users_on_goal_shop_item_id"
     t.index ["granted_roles"], name: "index_users_on_granted_roles", using: :gin
     t.index ["hackatime_uid"], name: "index_users_on_hackatime_uid", unique: true
     t.index ["hca_id"], name: "index_users_on_hca_id", unique: true
@@ -146,6 +202,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_120000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "daily_activities", "ships", on_delete: :nullify
+  add_foreign_key "daily_activities", "users"
+  add_foreign_key "lock_ins", "projects", on_delete: :nullify
+  add_foreign_key "lock_ins", "users"
   add_foreign_key "orders", "shop_items", on_delete: :nullify
   add_foreign_key "orders", "users"
   add_foreign_key "orders", "users", column: "reviewer_id", on_delete: :nullify
@@ -154,4 +214,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_120000) do
   add_foreign_key "projects", "users"
   add_foreign_key "ships", "projects", on_delete: :nullify
   add_foreign_key "ships", "users"
+  add_foreign_key "standings_awards", "users"
+  add_foreign_key "users", "shop_items", column: "goal_shop_item_id", on_delete: :nullify
 end

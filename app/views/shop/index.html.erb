@@ -1,5 +1,6 @@
 <% content_for :title, "Shop · Rival" %>
 <% pawns = current_user.pawns %>
+<% goal_id = current_user.goal_shop_item_id %>
 
 <header class="shop__head">
   <h1 class="dashboard__title">Shop.</h1>
@@ -25,7 +26,8 @@
   <ul class="shop-grid" role="list">
     <% @items.each do |item| %>
       <% short = item.price - pawns %>
-      <li class="shop-item<%= " shop-item--affordable" if short <= 0 %>">
+      <% is_goal = item.id == goal_id %>
+      <li class="shop-item<%= " shop-item--affordable" if short <= 0 %><%= " shop-item--goal" if is_goal %>">
         <div class="shop-item__picture">
           <% if item.image.attached? %>
             <%= image_tag item.image.variant(:card), alt: "", loading: "lazy", decoding: "async", class: "shop-item__image" %>
@@ -37,6 +39,7 @@
         </div>
         <div class="shop-item__body">
           <h2 class="shop-item__name"><%= item.name %></h2>
+          <p class="shop-item__hours">About <%= pluralize item.price, "hour" %> of coding</p>
           <p class="shop-item__description"><%= item.description %></p>
         </div>
         <div class="shop-item__foot">
@@ -50,6 +53,14 @@
             <%= tag.progress class: "shop-item__progress", max: item.price, value: pawns,
                   aria: { label: "#{pawns} of #{item.price} pawns saved" } %>
             <span class="shop-item__short"><%= pluralize(number_with_delimiter(short), "more pawn") %> to go</span>
+          <% end %>
+          <% if is_goal %>
+            <span class="shop-item__goal-tag">Your goal</span>
+          <% elsif short > 0 %>
+            <%= button_to goal_path, method: :patch, params: { shop_item_id: item.id }, class: "btn btn--sm shop-item__save",
+                  form_class: "shop-item__save-form", data: { onboarding: "goal" } do %>
+              Save for this
+            <% end %>
           <% end %>
         </div>
       </li>

@@ -1,0 +1,35 @@
+/* ==========================================================================
+   Click burst (click_burst_controller.js): ink strokes that flick out from
+   wherever you click, and sometimes a red X, O or +.
+   ========================================================================== */
+
+.click-burst {
+  position: fixed;
+  z-index: 2147483647; /* over popups and Mr. P */
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.click-burst__ray {
+  position: absolute;
+  left: -1px;
+  top: -5px;
+  width: 2px;
+  height: 10px;
+  border-radius: 1px;
+  background: var(--color-ink);
+  transform-origin: 50% 50%;
+}
+
+.click-burst__glyph {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}

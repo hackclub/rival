@@ -1,0 +1,70 @@
+<%# locals: (lock_in:, projects:) -%>
+<%# This week's lock-in (LockIn): how it's going, or a way to make one.
+    The form sits behind a click, in a popup. %>
+<% if lock_in %>
+  <% done = lock_in.counted_seconds %>
+  <% shipped = lock_in.shipped? %>
+  <section class="goal lock-in <%= "goal--reached" if lock_in.hours_done? && shipped %>" aria-labelledby="lock_in_title"
+           data-onboarding="lock-in">
+    <div class="goal__head">
+      <p class="goal__kicker">Locked in · +<%= lock_in.bonus_pawns %> pawns</p>
+      <h2 class="goal__name" id="lock_in_title"><%= lock_in.target_hours %> hours on <%= lock_in.project&.name || "a deleted project" %></h2>
+    </div>
+    <div class="goal__progress">
+      <%= tag.progress class: "goal__bar", max: lock_in.target_seconds, value: [ done, lock_in.target_seconds ].min,
+            aria: { label: "#{hours_label done} of #{lock_in.target_hours} hours" } %>
+      <p class="goal__line">
+        <strong><%= hours_label done %></strong> of <%= lock_in.target_hours %>h
+        · <%= shipped ? "shipped ✓" : "not shipped yet" %>
+        · <%= pluralize lock_in.days_left, "day" %> left
+      </p>
+    </div>
+  </section>
+<% else %>
+  <section class="goal lock-in" aria-labelledby="lock_in_title" data-controller="dialog" data-onboarding="lock-in">
+    <div class="goal__head">
+      <p class="goal__kicker">This week's challenge</p>
+      <h2 class="goal__name" id="lock_in_title">Lock in</h2>
+    </div>
+    <p class="goal__line lock-in__pitch">
+      Promise hours on one project and ship it by Sunday for up to
+      <strong>+<%= LockIn::TIERS.values.max %> pawns</strong>.
+    </p>
+    <button type="button" class="btn btn--sm" data-action="dialog#open" aria-haspopup="dialog">Lock in…</button>
+
+    <dialog class="modal" data-dialog-target="dialog" aria-labelledby="lock_in_form_title" data-action="click->dialog#closeOnBackdrop">
+      <div class="modal__panel">
+        <header class="modal__head">
+          <h2 class="modal__title" id="lock_in_form_title">Lock in this week</h2>
+          <button type="button" class="modal__close" data-action="dialog#close" aria-label="Close">×</button>
+        </header>
+        <p>
+          Hit the hours on one project and ship it by Sunday night (UTC), and the bonus is yours.
+          Hours count from today. Miss and you lose nothing, but you can't change it once it's locked.
+        </p>
+        <% if projects.present? %>
+          <%= form_with url: lock_in_path, class: "lock-in__form", data: { turbo_frame: "_top",
+                turbo_confirm: "Lock it in? You can't change it until next week." } do %>
+            <label class="lock-in__field">
+              <span>Project</span>
+              <%= select_tag :project_id, options_from_collection_for_select(projects, :id, :name) %>
+            </label>
+            <fieldset class="lock-in__tiers">
+              <legend>Hours this week</legend>
+              <% LockIn::TIERS.each_with_index do |(hours, pawns), i| %>
+                <label class="lock-in__tier">
+                  <%= radio_button_tag :target_hours, hours, i == 1 %>
+                  <strong><%= hours %> hours</strong>
+                  <span>+<%= pawns %> pawns</span>
+                </label>
+              <% end %>
+            </fieldset>
+            <%= submit_tag "Lock it in", class: "btn btn--primary" %>
+          <% end %>
+        <% else %>
+          <p class="lock-in__empty">First pick Hackatime projects for one of your bots, so its hours can count.</p>
+        <% end %>
+      </div>
+    </dialog>
+  </section>
+<% end %>

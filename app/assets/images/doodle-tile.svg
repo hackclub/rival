@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="168" viewBox="0 0 168 168" fill="none" stroke="#111" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(18 14) rotate(-8 9 12)"><circle cx="9" cy="5" r="4"/><path d="M5 10h8M7 10c0 5-2 9-5 12h14c-3-3-5-7-5-12M1 24h16"/></g>
+<g transform="translate(104 20) rotate(6)"><path d="M0 0l12 12M12 0L0 12"/></g>
+<g transform="translate(58 66) rotate(12 10 10)"><rect x="0" y="0" width="20" height="20" rx="4"/><circle cx="6" cy="6" r="1.2" fill="#111"/><circle cx="14" cy="14" r="1.2" fill="#111"/><circle cx="10" cy="10" r="1.2" fill="#111"/></g>
+<g transform="translate(140 76)"><circle cx="6" cy="6" r="6"/></g>
+<g transform="translate(16 112) rotate(5 9 12)"><path d="M1 24h16M3 21h12l-1.5-12h-9zM3 9V2h3v3h2V2h2v3h2V2h3v7"/></g>
+<g transform="translate(106 116) rotate(-6 11 9)"><rect x="0" y="4" width="22" height="16" rx="4"/><circle cx="7" cy="12" r="1.6" fill="#111"/><circle cx="15" cy="12" r="1.6" fill="#111"/><path d="M11 4V0"/></g>
+<g transform="translate(70 138)"><path d="M6 0v12M0 6h12"/></g>
+</svg>

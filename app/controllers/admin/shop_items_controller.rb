@@ -44,7 +44,7 @@ class Admin::ShopItemsController < Admin::BaseController
   end
 
   def item_params
-    params.expect(shop_item: %i[ name description price category available image ])
+    params.expect(shop_item: %i[ name description price cost_dollars category available image ])
   end
 
   def log(action)

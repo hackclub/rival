@@ -5,5 +5,6 @@ class Admin::DashboardController < Admin::BaseController
     @pending_ship_count = Ship.pending.count
     @shop_item_count = ShopItem.count
     @pending_order_count = Order.pending.count
+    @economy = Economy.report
   end
 end

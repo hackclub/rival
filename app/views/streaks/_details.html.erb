@@ -1,0 +1,83 @@
+<%# locals: (streak:) -%>
+<% today = streak.today %>
+<% month = today.beginning_of_month..today.end_of_month %>
+<dialog class="modal streak-details" data-dialog-target="dialog" aria-labelledby="streak_details_title"
+        data-action="click->dialog#closeOnBackdrop">
+  <div class="modal__panel">
+    <header class="streak-details__head">
+      <div>
+        <h2 id="streak_details_title" class="modal__title">
+          <%= streak.active? ? "#{streak.days}-day streak" : "Your streak" %>
+        </h2>
+        <p>Personal best <%= pluralize current_user.longest_streak_days, "day" %> · <%= pluralize streak.tokens, "rest token" %></p>
+      </div>
+      <button type="button" class="modal__close" data-action="dialog#close" aria-label="Close">×</button>
+    </header>
+
+    <div class="streak-details__grid">
+      <section>
+        <h3 id="streak_month"><%= today.strftime("%B %Y") %></h3>
+        <div class="streak-month" role="radiogroup" aria-labelledby="streak_month">
+          <% %w[M T W T F S S].each do |letter| %>
+            <span class="streak-month__letter" aria-hidden="true"><%= letter %></span>
+          <% end %>
+          <%# Include the start of this week when it crosses a month boundary. %>
+          <% (month.first.beginning_of_week(:monday)..month.last).each do |date| %>
+            <% if date < month.first && date < today.beginning_of_week(:monday) %>
+              <span></span>
+            <% else %>
+              <%= streak_month_day streak.day(date), date, today: %>
+            <% end %>
+          <% end %>
+        </div>
+        <output class="streak-details__day" data-streak-calendar-target="summary">
+          <%= streak_day_summary streak.day(today), today, today: %>
+        </output>
+      </section>
+
+      <section>
+        <h3>Pawn multiplier</h3>
+        <ol class="streak-ladder" role="list">
+          <% Streak::PIECES.each do |rank| %>
+            <%= tag.li aria: { current: (true if rank == streak.piece) } do %>
+              <%= image_tag rank.image(streak.days >= rank.from_day ? "b" : "w"), alt: "", width: 30, height: 30 %>
+              <strong><%= rank.name %></strong>
+              <span>Day <%= rank.from_day %></span>
+              <b><%= rank.multiplier_label %></b>
+            <% end %>
+          <% end %>
+        </ol>
+        <p class="streak-details__next">
+          <% if streak.next_piece %>
+            <%= streak.next_piece.name %> in <%= pluralize streak.days_to_next, "day" %> of coding.
+          <% else %>
+            Queen is the highest rank.
+          <% end %>
+        </p>
+      </section>
+    </div>
+
+    <div class="streak-details__today">
+      <label for="streak_today">
+        <% if streak.today_counted? %>
+          Daily goal met · <%= hours_label streak.today_seconds %> coded
+        <% else %>
+          Today · <%= streak.today_seconds.div(60) %> of <%= short_duration Streak::COUNTED_SECONDS %> coded
+        <% end %>
+      </label>
+      <%= tag.progress id: "streak_today", max: Streak::COUNTED_SECONDS,
+            value: [ streak.today_seconds, Streak::COUNTED_SECONDS ].min %>
+    </div>
+
+    <details class="streak-rules" <%= "open" unless streak.active? %>>
+      <summary>How streaks work</summary>
+      <p>Code for <%= short_duration Streak::COUNTED_SECONDS %> on linked Rival projects to add a day. Hackatime tracks your time.</p>
+      <p>Starting at Knight, each promotion gives you a rest token. You can hold <%= Streak::MAX_TOKENS %>. A token covers a missed day automatically. Without one, you drop to the start of the previous rank. At Pawn, your streak resets.</p>
+      <p>Bonus pawns come with your ships.
+        <% bonus = (streak.bonus_seconds / 3600).floor %>
+        <% if bonus.positive? %>You've earned <%= pluralize bonus, "bonus pawn" %> so far.<% end %>
+        <%= link_to "Choose a prize", shop_path, data: { turbo_frame: "_top" } unless @goal %>
+      </p>
+    </details>
+  </div>
+</dialog>

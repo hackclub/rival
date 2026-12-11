@@ -1,10 +1,13 @@
-<%# locals: (form:, attribute:, label:, required: false) -%>
+<%# locals: (form:, attribute:, label:, required: false, hint: nil) -%>
 <% errors = form.object.errors.full_messages_for(attribute) %>
 <div class="field<%= " field--invalid" if errors.any? %>">
   <%= form.label attribute, class: "field__label" do %>
     <%= label %><% if required %><span class="field__required" aria-hidden="true">*</span><% end %>
   <% end %>
   <%= yield %>
+  <% if hint %>
+    <p class="field__hint"><%= hint %></p>
+  <% end %>
   <% if errors.any? %>
     <p class="field__error" id="<%= form.field_id(attribute, :error) %>"><%= errors.first %></p>
   <% end %>

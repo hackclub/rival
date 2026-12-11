@@ -26,12 +26,16 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".project-grid > li", count: 2
     assert_select ".project-card", text: /Boss Bot/, count: 0
     assert_select ".project-grid > li:last-child button.project-card--new[data-action='dialog#open']"
-    assert_select "dialog.modal form#new_project_form[action='#{projects_path}'][enctype='multipart/form-data']" do
-      assert_select "input[type=file][name='project[cover_image]'][accept='image/png,image/jpeg,image/webp']"
+    assert_select "form#new_project_form[data-controller=project-ideas]" do |form|
+      assert_equal ProjectIdeas::GAMES.as_json, JSON.parse(form.first["data-project-ideas-ideas-value"])
+    end
+    assert_select "dialog.modal form#new_project_form[action='#{projects_path}']" do
       assert_select "input[name='project[name]'][required]"
       assert_select "textarea[name='project[description]'][required]"
-      assert_select "input[name='project[demo_url]']:not([required])"
-      assert_select "input[name='project[repo_url]']:not([required])"
+      assert_select "[data-onboarding=ideas] button[data-action='project-ideas#pick']", count: ProjectIdeas::GAMES.size
+      assert_select "[data-onboarding=ideas] button[data-project-ideas-game-param=Wordle][aria-pressed=false]", text: "Wordle"
+      assert_select "[data-onboarding=ideas] button[data-action='project-ideas#shuffle']", text: "shuffle"
+      assert_select "[name^='project[']:not([name='project[name]']):not([name='project[description]'])", count: 0
     end
     assert_select "button[type=submit][form=new_project_form]", text: /Create project/
     assert_select "[data-dialog-open-value=true]", count: 0
@@ -53,14 +57,16 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
         assert_select "##{id}_project_name[value='Knight Rider']"
         assert_select "##{id}_project_repo_url[value='https://github.com/fiona/knight-rider']"
         assert_select "img.cover-drop__preview[alt='Current cover'][src][loading=lazy]:not([hidden])"
-        assert_select ".hackatime-slot", text: /Link Hackatime/
+        assert_select ".hackatime-slot", text: /Hackatime counts the time you spend coding.*since December 1, 2026 counts/m
+        assert_select ".hackatime-slot a[href='#{new_hackatime_link_path(project: project.id)}'][data-onboarding=hackatime-link]", text: "Link"
         assert_select "button[type=submit][form=#{id}_form]", text: "Save"
         assert_select "dialog form[action='#{project_path(project)}'] input[name=_method][value=delete]", count: 1
         assert_select "dialog button[autofocus]", text: "Keep it"
       end
     end
 
-    ids = css_select("[id]").map { it["id"] }
+    # <template> contents aren't on the page (Mr. P's tour swaps them in for what they replace).
+    ids = css_select("[id]").reject { it.ancestors("template").any? }.map { it["id"] }
     assert_equal ids.uniq, ids, "ids must be unique when every popup is on the page"
   end
 
@@ -77,64 +83,79 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
 
   # Create -----------------------------------------------------------------
 
-  test "creating a project saves it for the user and opens it" do
+  test "creating takes a name and description, then asks for Hackatime in a popup instead of sending them off" do
     sign_in_as sub: users(:fiona).hca_id
-
-    stub_github(:public) do
-      assert_difference -> { users(:fiona).projects.count } do
-        post projects_path, params: valid_params(
-          repo_url: "github.com/fiona/snake.git", demo_url: "https://snake.example.com",
-          cover_image: fixture_file_upload("cover.png", "image/png"))
-      end
-    end
-
-    project = users(:fiona).projects.order(:id).last
-    assert_redirected_to new_hackatime_link_path(project: project.id), "links Hackatime first"
-    assert project.cover_image.attached?
-    assert_equal "https://github.com/fiona/snake", project.repo_url
-  end
-
-  test "a project can be created without a repo, and asks for one before shipping" do
-    sign_in_as sub: users(:fiona).hca_id
-    users(:fiona).update!(hackatime_uid: "42", hackatime_access_token: "t")
 
     assert_difference -> { users(:fiona).projects.count } do
-      post projects_path, params: valid_params(repo_url: "")
+      post projects_path, params: { project: { name: "Snake Charmer", description: "Plays snake." } }
     end
+
     project = users(:fiona).projects.order(:id).last
-    assert_nil project.repo_url
-    assert_redirected_to projects_path(project: project.id)
+    assert_redirected_to projects_path(hackatime: project.id)
+    assert_equal [ "Snake Charmer", "Plays snake." ], project.values_at(:name, :description)
 
     follow_redirect!
-    assert_select "#project_#{project.id}_note", text: /Finish the requirements before shipping: add its GitHub repo, add a cover image/
-    assert_select ".project-card__repo", count: users(:fiona).projects.where.not(repo_url: nil).count
+    assert_select "[data-dialog-open-value=true] dialog[data-onboarding=hackatime-prompt]" do
+      assert_select ".hackatime-prompt__kicker", text: "Snake Charmer is ready."
+      assert_select "li", text: /Everything since December 1, 2026 counts/
+      assert_select "a[href='#{Hackatime::SITE}'][target=_blank]"
+      assert_select "a.btn--primary[href='#{new_hackatime_link_path(project: project.id)}'][data-turbo=false]", text: /Link Hackatime/
+      assert_select "a.btn[href='#{projects_path(project: project.id)}']", text: "Later"
+    end
+    assert_select "li[data-dialog-open-value=true]", count: 0, message: "the project's own popup waits until after"
   end
 
-  test "creating once Hackatime is linked opens the new project" do
+  test "creating ignores the repo, demo and cover; they come later" do
+    sign_in_as sub: users(:fiona).hca_id
+
+    post projects_path, params: valid_params(
+      repo_url: "github.com/fiona/snake.git", demo_url: "https://snake.example.com",
+      cover_image: fixture_file_upload("cover.png", "image/png"))
+
+    project = users(:fiona).projects.order(:id).last
+    assert_equal "Snake Charmer", project.name
+    assert_nil project.repo_url
+    assert_nil project.demo_url
+    assert_not project.cover_image.attached?
+  end
+
+  test "the Hackatime popup is only for their own projects, and only while Hackatime isn't linked" do
+    sign_in_as sub: users(:fiona).hca_id
+
+    get projects_path(hackatime: projects(:boss_bot).id)
+    assert_select "dialog[data-onboarding=hackatime-prompt]", count: 0
+
+    link_hackatime!(users(:fiona))
+    get projects_path(hackatime: projects(:knight_rider).id)
+    assert_select "dialog[data-onboarding=hackatime-prompt]", count: 0
+  end
+
+  test "creating once Hackatime is linked opens the new project, listing what's left before shipping" do
     sign_in_as sub: users(:fiona).hca_id
     users(:fiona).update!(hackatime_uid: "42", hackatime_access_token: "t")
 
-    stub_github(:public) { post projects_path, params: valid_params(cover_image: fixture_file_upload("cover.png", "image/png")) }
+    post projects_path, params: { project: { name: "Snake Charmer", description: "Plays snake." } }
 
     project = users(:fiona).projects.order(:id).last
     assert_redirected_to projects_path(project: project.id)
     follow_redirect!
+    assert_select "#project_#{project.id}_note",
+                  text: /Finish the requirements before shipping: add its GitHub repo, add a cover image, add a demo link/
     assert_select "li[data-dialog-open-value=true]" do
-      assert_select "button.project-card img.project-cover"
       assert_select "dialog [role=status]", text: /Snake Charmer is ready/
-      assert_select "[data-reveal-target=extra]", text: /add a demo link/
       assert_select "turbo-frame#project_#{project.id}_hackatime[loading=lazy][src='#{hackatime_projects_path(project: project.id)}']"
     end
+    assert_select "dialog[data-onboarding=hackatime-prompt]", count: 0
     assert_select "form#new_project_form:not([data-turbo])"
   end
 
-  test "without Hackatime the new-project form skips Turbo and each popup offers linking" do
+  test "without Hackatime the new-project form still uses Turbo and each popup offers linking" do
     sign_in_as sub: users(:fiona).hca_id
     project = projects(:knight_rider)
 
     get projects_path
 
-    assert_select "form#new_project_form[data-turbo=false]"
+    assert_select "form#new_project_form:not([data-turbo])"
     assert_select "form#project_#{project.id}_form:not([data-turbo])"
     assert_select "a[href='#{new_hackatime_link_path(project: project.id)}'][data-turbo=false]", text: "Link"
   end
@@ -142,19 +163,16 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
   test "invalid projects re-open the new-project popup with errors" do
     sign_in_as sub: users(:fiona).hca_id
 
-    stub_github(:missing) do
-      assert_no_difference -> { Project.count } do
-        post projects_path, params: valid_params(name: "")
-      end
+    assert_no_difference -> { Project.count } do
+      post projects_path, params: { project: { name: " ", description: " " } }
     end
 
     assert_response :unprocessable_content
     assert_select "[data-dialog-open-value=true]", count: 1
-    assert_select "[data-dialog-open-value=true] > header + .project-grid + dialog [role=alert]", text: /Fix the fields marked below/
+    assert_select "[data-dialog-open-value=true] > header + .projects-layout + dialog [role=alert]", text: /Fix the fields marked below/
     assert_select "#new_project_project_name[aria-invalid=true][aria-describedby=new_project_project_name_error]"
     assert_select "#new_project_project_name_error", text: "Name can't be blank"
-    assert_select "#new_project_project_repo_url_error", text: /\AGitHub repo isn.t a public repository/
-    assert_select "#new_project_project_repo_url[value='https://github.com/fiona/snake']"
+    assert_select "#new_project_project_description_error", text: "Description can't be blank"
   end
 
   test "people can't create projects for someone else" do

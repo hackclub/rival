@@ -24,6 +24,11 @@ Rails.application.routes.draw do
     patch :ship, on: :member
   end
   get "shop" => "shop#index", as: :shop
+  get "standings" => "standings#show", as: :standings
+  resource :streak, only: :show
+  resource :goal, only: %i[ update destroy ]
+  resource :lock_in, only: :create
+  resource :time_zone, only: :update
   resources :orders, only: :create do
     patch :cancel, on: :member
   end

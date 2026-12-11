@@ -5,7 +5,8 @@
   </head>
 
   <%# The signed-in area: side nav beside the page, no site header or footer. %>
-  <body class="dashboard">
+  <body class="dashboard" data-controller="click-burst typing-sound time-zone"
+        data-time-zone-url-value="<%= time_zone_path %>" data-time-zone-known-value="<%= current_user.time_zone.present? %>">
     <a class="skip-link" href="#main">Skip to content</a>
     <%= render "shared/side_nav" %>
     <main id="main" class="dashboard__main" tabindex="-1">

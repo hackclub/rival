@@ -1,0 +1,131 @@
+<% content_for :title, "Standings · Rival" %>
+<% me = @standings.entry_for(current_user) %>
+
+<header class="standings__head">
+  <div>
+    <h1 class="dashboard__title">Standings.</h1>
+    <p class="standings__lede">
+      <%= @standings.week.first.strftime("%b %-d") %>–<%= @standings.week.last.strftime("%b %-d") %>
+      · resets Monday 00:00 UTC
+      · <strong><%= pluralize (@standings.ends_at.to_date - Time.current.utc.to_date).to_i, "day" %> left</strong>
+    </p>
+  </div>
+  <nav class="standings__tabs" aria-label="Standings">
+    <%= link_to "This week", standings_path, class: "standings__tab", aria: { current: (@view == "week" ? "page" : nil) } %>
+    <%= link_to "All-time", standings_path(view: "all-time"), class: "standings__tab", aria: { current: (@view == "all-time" ? "page" : nil) } %>
+  </nav>
+</header>
+
+<% if @view == "all-time" %>
+  <section class="standings-table" aria-labelledby="all_time_title">
+    <h2 class="standings__label" id="all_time_title">Longest streaks</h2>
+    <% if @all_time.any? %>
+      <table>
+        <thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col" class="standings-table__num">Longest streak</th></tr></thead>
+        <tbody>
+          <% @all_time.each_with_index do |user, i| %>
+            <tr class="<%= "standings-table__you" if user == current_user %>">
+              <td><%= i + 1 %></td>
+              <td><strong><%= user.display_name %></strong><%= tag.span(" you", class: "standings-table__you-tag") if user == current_user %></td>
+              <td class="standings-table__num">
+                <span class="standings-chip"><%= image_tag Streak.piece_for(user.longest_streak_days).image, alt: "", width: 22, height: 22 %><%= pluralize user.longest_streak_days, "day" %></span>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% else %>
+      <p class="standings__empty">No streaks yet. Code 15 minutes on a Rival project and you're on the board.</p>
+    <% end %>
+  </section>
+<% else %>
+  <div class="standings__layout">
+    <div class="standings__main">
+      <% if @standings.podium.any? %>
+        <ol class="podium" role="list" aria-label="Top 3">
+          <% @standings.podium.each do |entry| %>
+            <li class="podium__place podium__place--<%= entry.rank %>">
+              <%= streak_medal entry.user.streak_piece, size: (entry.rank == 1 ? :lg : :md), class: ("streak-medal--idle" if entry.user.streak_days.zero?) %>
+              <strong class="podium__name"><%= entry.user.display_name %></strong>
+              <span class="podium__meta"><%= hours_label entry.seconds %> · <%= pluralize entry.user.streak_days, "day" %></span>
+              <span class="podium__block"><span class="sr-only">Place </span><%= entry.rank %></span>
+            </li>
+          <% end %>
+        </ol>
+      <% end %>
+
+      <section class="standings-table" aria-labelledby="around_title">
+        <h2 class="standings__label" id="around_title"><%= me ? "Around you" : "This week" %></h2>
+        <% rows = me ? @standings.around(current_user) : @standings.entries.first(10) %>
+        <% if rows.any? %>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">#</th><th scope="col">Player</th><th scope="col">Streak</th>
+                <th scope="col" class="standings-table__num">This week</th>
+                <th scope="col" class="standings-table__num"><span class="sr-only">Gap</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <% rows.each do |entry| %>
+                <% you = entry.user == current_user %>
+                <tr class="<%= "standings-table__you" if you %>">
+                  <td><%= entry.rank %></td>
+                  <td><strong><%= entry.user.display_name %></strong><%= tag.span(" you", class: "standings-table__you-tag") if you %></td>
+                  <td>
+                    <% if entry.user.streak_days.positive? %>
+                      <span class="standings-chip"><%= image_tag entry.user.streak_piece.image, alt: "", width: 22, height: 22 %><%= entry.user.streak_days %></span>
+                    <% else %>
+                      <span class="standings-table__muted">–</span>
+                    <% end %>
+                  </td>
+                  <td class="standings-table__num"><strong><%= hours_label entry.seconds %></strong></td>
+                  <td class="standings-table__num standings-table__muted">
+                    <% if me && !you %>
+                      <% gap = (entry.seconds - me.seconds).abs %>
+                      <%= short_duration gap %> <%= entry.rank < me.rank ? "ahead" : "behind" %>
+                    <% end %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        <% else %>
+          <p class="standings__empty">Nobody's coded yet this week. First 15 minutes puts you on top.</p>
+        <% end %>
+      </section>
+    </div>
+
+    <aside class="standings__side">
+      <section class="standings-you" aria-labelledby="your_week_title">
+        <h2 class="standings__label" id="your_week_title">Your week</h2>
+        <% if me %>
+          <p class="standings-you__rank">#<%= me.rank %><span> of <%= @standings.size %></span></p>
+          <% if (above = @standings.ahead_of(current_user)) %>
+            <p class="standings-you__gap"><strong><%= short_duration(above.seconds - me.seconds) %></strong> behind <%= above.user.display_name %>.</p>
+          <% else %>
+            <p class="standings-you__gap">You're out in front.</p>
+          <% end %>
+        <% else %>
+          <p class="standings-you__gap">Code on a Rival project this week and you're ranked.</p>
+        <% end %>
+      </section>
+
+      <section class="standings-prizes" aria-labelledby="prizes_title">
+        <h2 class="standings__label" id="prizes_title">This week's prizes</h2>
+        <ol>
+          <% Standings::PRIZES.each do |pawns| %>
+            <li><strong>+<%= pawns %></strong> pawns</li>
+          <% end %>
+        </ol>
+        <p class="standings-prizes__last">Code at least <%= pluralize Standings::PRIZE_MIN_SECONDS / 3600, "hour" %> this week to win one.</p>
+        <% if @last_week_awards.any? %>
+          <p class="standings-prizes__last">
+            Last week: <%= safe_join(@last_week_awards.map { |award| "#{award.place.ordinalize} #{award.user.display_name}" }, ", ") %>.
+          </p>
+        <% end %>
+        <p class="standings-prizes__note">Everyone on Rival is ranked, by nickname. Streak bonus hours count.</p>
+      </section>
+    </aside>
+  </div>
+<% end %>

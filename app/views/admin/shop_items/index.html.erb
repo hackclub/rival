@@ -20,6 +20,7 @@
             <th scope="col">Name</th>
             <th scope="col">Type</th>
             <th scope="col">Price</th>
+            <th scope="col">Costs us</th>
             <th scope="col">In the shop</th>
             <th scope="col"><span class="sr-only">Actions</span></th>
           </tr>
@@ -37,6 +38,16 @@
               <td><%= link_to item.name, edit_admin_shop_item_path(item), class: "admin-table__link" %></td>
               <td><%= ShopItem.category_label(item.category) %></td>
               <td><%= pawn_amount item.price %></td>
+              <td>
+                <% if item.cost_cents %>
+                  <%= number_to_currency item.cost_dollars %>
+                  <% if item.dollars_per_pawn > Economy::PAWN_DOLLARS %>
+                    <span class="flag flag--no" title="Over the $<%= Economy::PAWN_DOLLARS %>-a-pawn rule">$<%= item.dollars_per_pawn %>/pawn</span>
+                  <% end %>
+                <% else %>
+                  <span class="admin-shop__unknown">–</span>
+                <% end %>
+              </td>
               <td><span class="flag flag--<%= item.available ? "yes" : "no" %>"><%= item.available ? "Showing" : "Hidden" %></span></td>
               <td class="admin-shop__actions">
                 <%= link_to "Edit", edit_admin_shop_item_path(item), class: "admin-table__link admin-table__link--quiet" %>

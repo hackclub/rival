@@ -1,0 +1,66 @@
+<%# locals: (piece:, promoted:) -%>
+<% rank = piece&.key %>
+<% scarf = rank.in?(%i[knight bishop rook queen]) %>
+<%# The board and Mr. P are shared assets. Only the costume and sun change with the rank. %>
+<svg class="streak-board streak-board--<%= rank || :start %>" viewBox="0 0 660 360"
+     aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <pattern id="streak-dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <circle cx="2" cy="2" r="1"/>
+    </pattern>
+    <%# Hide the mascot's original accent lines so they can move clear of each hat. %>
+    <clipPath id="streak-face"><path d="M0 90L95 53H227V297H0Z"/></clipPath>
+  </defs>
+  <circle cx="359" cy="185" r="136" fill="url(#streak-dots)"/>
+  <circle cx="353" cy="182" r="135" fill="var(--sun)"/>
+  <image href="<%= image_path("streak-board.svg") %>" width="660" height="360"/>
+  <path transform="translate(<%= rank == :knight ? 223 : 250 %> 67) rotate(-3) scale(.9)"
+        d="M-13 0l-19 -7M-9 -11l-15 -15M2 -16l-3 -17" fill="none" stroke="#111" stroke-width="5"/>
+
+  <g transform="translate(350 230) rotate(-5) scale(<%= scarf ? 0.665 : 0.75 %>)">
+    <g class="<%= class_names("streak-board__player", "streak-board__player--promoted": promoted) %>">
+      <g transform="translate(-120 -290)" stroke="#111" stroke-width="7" fill="none">
+        <% if rank.in?(%i[bishop rook queen]) %>
+          <path d="M81 186Q49 226 -37 254Q22 289 105 260L151 191Z" fill="#ff543d"/>
+          <path d="M1 252Q26 251 57 234" stroke-width="4"/>
+        <% end %>
+        <% if scarf %>
+          <path d="M79 181C2 160 7 217 -87 161L-62 205 -99 214C-23 265 17 184 70 207Z" fill="#ed3548"/>
+          <path d="M-36 217Q-9 218 19 201" stroke-width="4"/>
+        <% end %>
+        <image href="<%= image_path("mr-p.svg") %>" width="227" height="297" clip-path="url(#streak-face)"/>
+        <% case rank %>
+        <% when :pawn %>
+          <path d="M44 93Q101 62 176 68L182 87Q111 78 42 113Z M43 100L9 87 16 107 -5 124 46 116Z" fill="#ff543d" stroke-width="6"/>
+        <% when :knight %>
+          <path d="M51 68Q22 8 -19 29Q-3 -24 51 3Q72 19 78 58Z" fill="#ff543d"/>
+          <path d="M41 124Q12 36 107 33Q160 32 186 81L78 92 82 149 49 158Z" fill="#b9c5dd" stroke-width="8"/>
+          <path d="M45 84L180 55L201 82L46 107Z" fill="#eef4fd"/>
+          <path d="M81 84l4 10M101 80l4 10M121 76l4 10M141 72l4 10M161 68l4 10" stroke-width="5"/>
+          <circle cx="60" cy="94" r="8" fill="#ffcf44" stroke-width="4"/>
+        <% when :bishop %>
+          <path d="M55 89Q31 34 106 -16Q129 -6 145 18L121 51 134 57 155 32Q173 52 164 84Q116 59 55 89Z" fill="#c1aeff"/>
+          <path d="M48 78Q94 59 174 72L176 90Q109 75 48 99Z" fill="#ffdc4d"/>
+          <circle cx="106" cy="-17" r="10" fill="#ffdc4d" stroke-width="6"/>
+        <% when :rook %>
+          <path d="M51 86L32 9 68 7 71 33 94 30 93 1 129 -2 132 28 158 27 159 0 193 -3 181 78Z" fill="#bde2ef"/>
+          <path d="M53 68Q115 57 179 64L185 84Q110 76 48 91Z" fill="#ffcf44"/>
+          <path d="M106 48h28M157 43h15M54 52h25" stroke-width="4"/>
+        <% when :queen %>
+          <path d="M51 83L31 20 82 48 111 -2 147 47 191 12 175 79Q111 62 51 83Z" fill="#ffcf44"/>
+          <path d="M51 76Q113 52 176 73L178 89Q114 75 54 93Z" fill="#ffcf44"/>
+          <g fill="#ff543d" stroke-width="5">
+            <circle cx="31" cy="20" r="8"/>
+            <circle cx="111" cy="-2" r="8"/>
+            <circle cx="191" cy="12" r="8"/>
+          </g>
+          <path d="M110 25L121 43 112 54 100 43Z" fill="#fff9e9" stroke-width="4"/>
+        <% end %>
+        <% if scarf %>
+          <path d="M64 177Q87 184 171 165L181 189Q128 211 61 200Z" fill="#ed3548"/>
+          <path d="M85 185l2 13M99 185l2 13" stroke="#fffef9" stroke-width="5"/>
+        <% end %>
+      </g>
+    </g>
+  </g>
+</svg>
