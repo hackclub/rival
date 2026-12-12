@@ -70,6 +70,18 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action='#{promote_admin_user_path(users(:fiona))}'] button[data-turbo-confirm]", text: /Promote to admin/
   end
 
+  test "user page shows their address, escaped, or a dash" do
+    sign_in_as sub: users(:boss).hca_id
+
+    get admin_user_path(users(:fiona))
+    assert_select ".admin-details__row", text: /Address\s*—/
+
+    users(:fiona).update!(address: { "street_address" => "1 <b>Main</b> St", "locality" => "Town", "country" => "US" })
+    get admin_user_path(users(:fiona))
+    assert_select "address.admin-address", text: /1 <b>Main<\/b> St\s*Town\s*US/
+    assert_select "address b", count: 0
+  end
+
   test "promoting makes the user an admin" do
     sign_in_as sub: users(:boss).hca_id
 

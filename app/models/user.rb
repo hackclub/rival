@@ -29,6 +29,12 @@ class User < ApplicationRecord
   # their projects and hours.
   encrypts :hackatime_access_token
 
+  # Where to post their prizes: the address claim from Hack Club Auth, kept as
+  # a Hash of ADDRESS_FIELDS (strings, blanks dropped). Encrypted at rest.
+  ADDRESS_FIELDS = %w[ street_address locality region postal_code country ].freeze
+  serialize :address, coder: JSON
+  encrypts :address
+
   validates :hca_id, presence: true, uniqueness: true
   validate :granted_roles_are_known
   validate :time_zone_is_known
@@ -46,6 +52,7 @@ class User < ApplicationRecord
     begin
       user = find_or_initialize_by(hca_id: claims.fetch("sub"))
       user.assign_attributes(claims.slice(*CLAIM_ATTRIBUTES.keys).compact.transform_keys(CLAIM_ATTRIBUTES))
+      user.address = address_from(claims["address"]) || user.address
       user.granted_roles |= [ "admin" ] if bootstrap_admin?(user.hca_id)
       user.last_signed_in_at = Time.current
       user.save!
@@ -55,6 +62,23 @@ class User < ApplicationRecord
       retry if (attempts += 1) == 1
       raise
     end
+  end
+
+  # The address claim as we keep it: only the fields we know, as stripped
+  # strings, blanks dropped. Nil if there's nothing usable, so an absent or
+  # empty claim never wipes an address we already have.
+  def self.address_from(claim)
+    claim = JSON.parse(claim) if claim.is_a?(String)
+    return unless claim.is_a?(Hash)
+    claim.stringify_keys.slice(*ADDRESS_FIELDS).transform_values { |value| value.to_s.strip }.compact_blank.presence
+  rescue JSON::ParserError
+    nil
+  end
+
+  # Their address as lines for a label, or nil without one.
+  def address_lines
+    return if address.blank?
+    [ address["street_address"], address.values_at("locality", "region", "postal_code").compact_blank.join(" "), address["country"] ].compact_blank
   end
 
   # ADMIN_IDS (comma-separated Hack Club IDs) promotes people on sign in, so

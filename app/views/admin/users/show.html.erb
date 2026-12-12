@@ -49,6 +49,16 @@
       </div>
     <% end %>
     <div class="admin-details__row">
+      <dt>Address</dt>
+      <dd>
+        <% if @user.address_lines %>
+          <address class="admin-address"><%= safe_join(@user.address_lines, tag.br) %></address>
+        <% else %>
+          <span class="admin-muted">—</span>
+        <% end %>
+      </dd>
+    </div>
+    <div class="admin-details__row">
       <dt>Roles</dt>
       <dd><%= render "admin/users/roles", user: @user %></dd>
     </div>

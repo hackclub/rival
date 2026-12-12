@@ -32,6 +32,28 @@ class UserTest < ActiveSupport::TestCase
     assert user.ysws_eligible
   end
 
+  test "sign in stores the address claim, encrypted, and keeps it when a later sign in has none" do
+    claim = { "street_address" => " 15 Falls Road\nFlat 2 ", "locality" => "Shelburne", "region" => "VT",
+              "postal_code" => "05482", "country" => "US", "bogus" => "x", "region2" => "" }
+    user = User.sign_in_from_claims!("sub" => "ident!addr", "address" => claim)
+
+    assert_equal %w[ street_address locality region postal_code country ], user.reload.address.keys
+    assert_equal "15 Falls Road\nFlat 2", user.address["street_address"]
+    assert_equal [ "15 Falls Road\nFlat 2", "Shelburne VT 05482", "US" ], user.address_lines
+    assert_no_match(/Falls Road/, User.connection.select_value("SELECT address FROM users WHERE id = #{user.id}"))
+
+    User.sign_in_from_claims!("sub" => "ident!addr")
+    User.sign_in_from_claims!("sub" => "ident!addr", "address" => {})
+    User.sign_in_from_claims!("sub" => "ident!addr", "address" => "not json")
+    assert_equal "Shelburne", user.reload.address["locality"]
+  end
+
+  test "address_from accepts a JSON string and rejects junk" do
+    assert_equal({ "locality" => "X" }, User.address_from('{"locality":" X "}'))
+    assert_nil User.address_from(nil)
+    assert_nil User.address_from([ 1 ])
+  end
+
   test "ADMIN_IDS grants admin on sign in" do
     ENV["ADMIN_IDS"] = "ident!x, ident!fiona"
 
