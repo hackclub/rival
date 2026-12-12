@@ -17,19 +17,35 @@ class Ship < ApplicationRecord
 
   def hackatime_hours = (hackatime_seconds / 3600.0).round(1)
 
+  # Which of `among` (Hackatime project names) any of the user's ships
+  # already counted, whether or not its project still exists.
+  def self.claimed_hackatime_projects(user, among:)
+    return [] if among.empty?
+
+    user.ships.where("hackatime_projects && ARRAY[?]::varchar[]", among).pluck(:hackatime_projects).flatten.uniq & among
+  end
+
   # Ships a project that's ready, with its time asked of Hackatime right now.
+  # A project ships once, and a Hackatime project counts for one ship ever.
   # Raises NotShippable, or Hackatime::Error if Hackatime can't say.
   def self.ship!(project)
-    tracked = Hackatime.projects(project.user, refresh: true).index_by(&:name)
-    gone = project.hackatime_projects - tracked.keys
-    if gone.any?
-      raise NotShippable, "#{gone.to_sentence} isn't on Hackatime as a project started since " \
-                          "#{Hackatime::START_DATE.to_fs(:long)} any more. Pick its projects again."
-    end
+    user = project.user
+    tracked = Hackatime.projects(user, refresh: true).index_by(&:name)
 
-    # Locked, so pressing Ship twice can't ship twice.
-    project.with_lock do
-      raise NotShippable, "#{project.name} is already in review." if project.pending_ships.exists?
+    # The user's row is locked, so two of their projects can't ship the same
+    # Hackatime project at once, and pressing Ship twice can't ship twice.
+    user.with_lock do
+      project.lock!
+      raise NotShippable, "#{project.name} is already shipped." if project.ships.exists?
+
+      gone = project.hackatime_projects - tracked.keys
+      if gone.any?
+        raise NotShippable, "#{gone.to_sentence} isn't on Hackatime as a project started since " \
+                            "#{Hackatime::START_DATE.to_fs(:long)} any more. Pick its projects again."
+      end
+
+      claimed = claimed_hackatime_projects(user, among: project.hackatime_projects)
+      raise NotShippable, "#{claimed.to_sentence} was already shipped with another project. Pick its projects again." if claimed.any?
 
       ship = project.ships.create!(
         user: project.user,

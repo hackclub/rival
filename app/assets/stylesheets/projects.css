@@ -819,3 +819,9 @@
 }
 
 .btn--danger-solid:hover:not(:disabled) { box-shadow: 4px 4px 0 var(--color-ink); }
+
+/* A shipped project's fields, shown read-only (see projects/_project_dialog). */
+.project-form__frozen { min-width: 0; margin: 0; padding: 0; border: 0; }
+.project-form__frozen:disabled .field__input,
+.project-form__frozen:disabled .cover-drop,
+.project-form__frozen:disabled .ht-picker__summary { cursor: not-allowed; opacity: 0.75; }

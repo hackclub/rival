@@ -29,10 +29,16 @@ class HackatimeProjectsController < DashboardController
     :unavailable
   end
 
-  # { Hackatime project name => name of the other project it counts for }
+  # { Hackatime project name => why it can't be picked here }: it counts for
+  # another project, or was shipped with one (even one since deleted).
   def taken_by_other_projects
+    taken = {}
     current_user.projects.where.not(id: @project.id).where("cardinality(hackatime_projects) > 0")
                 .pluck(:name, :hackatime_projects)
-                .each_with_object({}) { |(name, picked), taken| picked.each { taken[it] = name } }
+                .each { |name, picked| picked.each { taken[it] = "on #{name}" } }
+    current_user.ships.where.not(project_id: @project.id).or(current_user.ships.where(project_id: nil))
+                .pluck(:name, :hackatime_projects)
+                .each { |name, picked| picked.each { taken[it] = "shipped with #{name}" } }
+    taken
   end
 end

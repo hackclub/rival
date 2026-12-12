@@ -8,6 +8,8 @@ class ProjectsController < DashboardController
 
   # Only ever the signed-in person's own projects: anyone else's is a 404.
   before_action :set_project, only: %i[ update destroy ship ]
+  # Shipped projects are frozen (Project#shipped?). The model refuses too.
+  before_action :refuse_if_shipped, only: %i[ update destroy ship ]
 
   def index
     @open_project_id = params[:project].to_i if params[:project].present?
@@ -68,6 +70,12 @@ class ProjectsController < DashboardController
     @project = current_user.projects.find(params[:id])
   end
 
+  def refuse_if_shipped
+    return unless @project.shipped?
+
+    redirect_to projects_path(project: @project.id), alert: "#{@project.name} is shipped, so it can't be changed or deleted."
+  end
+
   # Edits a separate copy, so if it fails the card and the popup's title keep
   # showing what's actually saved.
   def save_changes
@@ -76,7 +84,7 @@ class ProjectsController < DashboardController
   end
 
   def load_page
-    @projects = current_user.projects.with_attached_cover_image.includes(:pending_ships).order(:created_at, :id)
+    @projects = current_user.projects.with_attached_cover_image.includes(:pending_ships, :ships).order(:created_at, :id)
     @new_project ||= current_user.projects.new
   end
 

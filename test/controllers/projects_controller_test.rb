@@ -376,7 +376,62 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
         patch ship_project_path(project), params: { project: { name: "Knight Rider" } }
       end
     end
-    assert_equal "Knight Rider is already in review.", flash[:alert]
+    assert_equal "Knight Rider is shipped, so it can't be changed or deleted.", flash[:alert]
+  end
+
+  test "a shipped project is frozen: no edits, no deleting, shown read-only" do
+    sign_in_as sub: users(:fiona).hca_id
+    project = ready_project
+    stub_hackatime_projects([ [ "knight-rider", 7_200 ], [ "knight-rider-web", 1_800 ] ]) do
+      patch ship_project_path(project), params: { project: { name: "Knight Rider" } }
+    end
+
+    patch project_path(project), params: { project: { name: "Renamed", hackatime_projects: [ "" ] } }
+    assert_redirected_to projects_path(project: project.id)
+    assert_match(/is shipped, so it can't be changed/, flash[:alert])
+    assert_no_difference -> { Project.count } do
+      delete project_path(project)
+    end
+    project.reload
+    assert_equal [ "Knight Rider", %w[ knight-rider knight-rider-web ] ], [ project.name, project.hackatime_projects ]
+
+    get projects_path
+    id = "project_#{project.id}"
+    assert_select "##{id}_form fieldset.project-form__frozen[disabled]"
+    assert_select "button[form=#{id}_form][type=submit]", count: 0
+    assert_select "dialog[aria-labelledby=delete_#{id}_title]", count: 0
+  end
+
+  test "Hackatime projects that shipped can't ship again, even once their project is gone" do
+    sign_in_as sub: users(:fiona).hca_id
+    project = ready_project
+    stub_hackatime_projects([ [ "knight-rider", 7_200 ], [ "knight-rider-web", 1_800 ] ]) do
+      patch ship_project_path(project), params: { project: { name: "Knight Rider" } }
+    end
+    # As if the shipped project had been deleted some other way.
+    Ship.last.update_columns(project_id: nil)
+    project.ships.reload
+    project.destroy!
+
+    second = users(:fiona).projects.create!(name: "Second", description: "Again")
+    stub_hackatime_projects([ [ "knight-rider", 7_200 ], [ "knight-rider-web", 1_800 ] ]) do
+      patch project_path(second), params: { project: { hackatime_projects: [ "knight-rider" ] } }
+      assert_response :unprocessable_content
+      assert_match(/knight-rider was already shipped/, response.body)
+
+      get hackatime_projects_path(project: second.id)
+      assert_select ".ht-picker__option--taken", text: /knight-rider\s*shipped with Knight Rider/
+    end
+
+    # And shipping checks again, whatever got saved.
+    second.cover_image.attach(fixture_file_upload("cover.png", "image/png"))
+    second.update_columns(hackatime_projects: %w[ knight-rider ], repo_url: project.repo_url, demo_url: project.demo_url)
+    stub_hackatime_projects([ [ "knight-rider", 7_200 ] ]) do
+      assert_no_difference -> { Ship.count } do
+        patch ship_project_path(second), params: { project: { name: "Second" } }
+      end
+    end
+    assert_match(/knight-rider was already shipped with another project/, flash[:alert])
   end
 
   test "shipping refuses projects Hackatime no longer lists, and when Hackatime is down" do

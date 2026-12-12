@@ -40,7 +40,7 @@
                      <%= "checked" if @selected.include?(tracked.name) %> <%= "disabled" if taken_by %>
                      data-action="hackatime-picker#update">
               <span class="ht-picker__name"><%= tracked.name %></span>
-              <span class="ht-picker__meta"><%= taken_by ? "on #{taken_by}" : hackatime_duration(tracked.seconds) %></span>
+              <span class="ht-picker__meta"><%= taken_by || hackatime_duration(tracked.seconds) %></span>
             </label>
           <% end %>
           <% gone.each do |name| %>

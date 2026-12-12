@@ -2,7 +2,11 @@
 <%# Opens the project's popup; sits inside that popup's dialog controller. %>
 <button type="button" class="project-card" data-action="dialog#open" aria-haspopup="dialog">
   <%= project_cover(project, class: "project-card__cover") %>
-  <% if project.in_review? %><span class="project-card__badge">In review</span><% end %>
+  <% if project.in_review? %>
+    <span class="project-card__badge">In review</span>
+  <% elsif project.shipped? %>
+    <span class="project-card__badge">Shipped</span>
+  <% end %>
   <span class="project-card__body">
     <span class="project-card__name"><%= project.name %></span>
     <span class="project-card__description"><%= project.description %></span>

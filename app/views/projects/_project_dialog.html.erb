@@ -7,6 +7,8 @@
     page's flash here when the popup reopens after saving, since it covers
     the page. %>
 <% editing = saved.persisted? %>
+<%# Shipped projects are frozen: the form shows what shipped, read-only. %>
+<% shipped = editing && saved.shipped? %>
 <% id = dom_id(saved) %>
 <% form_id = "#{id}_form" %>
 <% current_cover = url_for(saved.cover_image.variant(:card)) if editing && saved.cover_image.attached? %>
@@ -34,6 +36,7 @@
       <% end %>
 
       <% if editing %>
+      <fieldset class="project-form__frozen" <%= "disabled" if shipped %>>
       <div class="project-form__columns">
         <div class="project-form__column">
           <%= render "projects/field", form: f, attribute: :name, label: "Name", required: true do %>
@@ -110,6 +113,7 @@
           </div>
         </div>
       </div>
+      </fieldset>
       <% else %>
         <%# Creating takes the name and what it is; Hackatime comes right after,
             and the rest whenever they're ready. %>
@@ -149,7 +153,7 @@
 
     <div data-controller="reveal">
     <div class="project-dialog__foot">
-      <% if editing %>
+      <% if editing && !shipped %>
         <div class="contents" data-controller="dialog">
           <button type="button" class="project-dialog__delete" data-action="dialog#open" aria-haspopup="dialog">Delete</button>
           <%= render "projects/delete_dialog", project: saved %>
@@ -158,10 +162,12 @@
 
       <div class="project-dialog__actions">
         <% if editing %>
-          <button type="submit" class="btn" form="<%= form_id %>">Save</button>
           <% if in_review %>
             <button type="button" class="btn" disabled aria-describedby="<%= id %>_note">In review</button>
+          <% elsif shipped %>
+            <button type="button" class="btn" disabled aria-describedby="<%= id %>_note">Shipped</button>
           <% elsif todo.none? %>
+            <button type="submit" class="btn" form="<%= form_id %>">Save</button>
             <div class="contents" data-controller="dialog">
               <button type="button" class="btn btn--danger-solid" data-action="dialog#open" aria-haspopup="dialog">
                 Ship! <span class="btn__icon btn__icon--nudge" aria-hidden="true">→</span>
@@ -169,6 +175,7 @@
               <%= render "projects/ship_dialog", project: saved, form_id: form_id %>
             </div>
           <% else %>
+            <button type="submit" class="btn" form="<%= form_id %>">Save</button>
             <button type="button" class="btn btn--danger-solid" data-action="reveal#show" aria-controls="<%= id %>_note">
               Ship! <span class="btn__icon btn__icon--nudge" aria-hidden="true">→</span>
             </button>
@@ -185,11 +192,13 @@
     <% if editing %>
       <p class="project-dialog__note" id="<%= id %>_note" aria-live="polite">
         <% if in_review %>
-          Shipped! It's in review with the time Hackatime had for it then.
+          Shipped! It's in review with the time Hackatime had for it then, and can't be changed now.
+        <% elsif shipped %>
+          Shipped, so it can't be changed now. Start a new project for your next bot.
         <% else %>
           <span data-reveal-target="default">Shipping sends it for review, with the time Hackatime has for its projects.</span>
         <% end %>
-        <% if todo.any? && !in_review %>
+        <% if todo.any? && !shipped %>
           <span class="project-dialog__note--alert" data-reveal-target="extra" hidden>
             Finish the requirements before shipping: <%= todo.map(&:todo).to_sentence %>.
           </span>

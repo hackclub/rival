@@ -35,6 +35,10 @@ class Project < ApplicationRecord
   validates_image :cover_image
   validates :hackatime_projects, length: { maximum: HACKATIME_PROJECTS_MAX, message: "can be at most %{count}" }
   validate :hackatime_projects_are_theirs_to_pick, if: -> { will_save_change_to_hackatime_projects? }
+  validate :unchanged_once_shipped, on: :update
+  # Deleting a shipped project would free its Hackatime projects to ship again.
+  # Deleting their whole account still takes it.
+  before_destroy :keep_once_shipped, unless: :destroyed_by_association
 
   def self.normalize_web_url(value)
     value = value.strip
@@ -62,6 +66,10 @@ class Project < ApplicationRecord
 
   def ready_to_ship? = ship_requirements.all?(&:met)
 
+  # Once shipped it's frozen: what was shipped is what gets reviewed, and its
+  # Hackatime projects stay claimed for good. Uses ships when preloaded.
+  def shipped? = ships.loaded? ? ships.any? : ships.exists?
+
   delegate :hackatime_linked?, to: :user
 
   private
@@ -84,7 +92,12 @@ class Project < ApplicationRecord
     added = hackatime_projects - hackatime_projects_was.to_a
     return if added.empty?
 
-    taken = user.projects.where.not(id: id).where("hackatime_projects && ARRAY[?]::varchar[]", added).pluck(:hackatime_projects).flatten & added
+    # Shipped time is spent: a ship keeps its claim even after its project is
+    # gone, so the same hours can't ship twice.
+    shipped = Ship.claimed_hackatime_projects(user, among: added)
+    errors.add(:hackatime_projects, "#{shipped.to_sentence} was already shipped") if shipped.any?
+
+    taken = user.projects.where.not(id: id).where("hackatime_projects && ARRAY[?]::varchar[]", added).pluck(:hackatime_projects).flatten & added - shipped
     errors.add(:hackatime_projects, "#{taken.to_sentence} already counts for another of your projects") if taken.any?
 
     unknown = added - Hackatime.projects(user).map(&:name)
@@ -94,6 +107,19 @@ class Project < ApplicationRecord
   rescue Hackatime::Error => e
     Rails.logger.warn("[hackatime] #{e.message}")
     errors.add(:hackatime_projects, "couldn't be checked because Hackatime didn't answer. Try again in a moment")
+  end
+
+  def unchanged_once_shipped
+    return unless (changed? || attachment_changes.any?) && ships.exists?
+
+    errors.add(:base, "#{name_was} is shipped, so it can't be changed")
+  end
+
+  def keep_once_shipped
+    return unless ships.exists?
+
+    errors.add(:base, "#{name} is shipped, so it can't be deleted")
+    throw :abort
   end
 
   def demo_url_is_a_web_address
