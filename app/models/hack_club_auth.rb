@@ -9,7 +9,7 @@ module HackClubAuth
   TOKEN_URL = "#{ISSUER}/oauth/token".freeze
   JWKS_URL = "#{ISSUER}/oauth/discovery/keys".freeze
   DEFAULT_REDIRECT_URI = "http://localhost:3000/auth/callback".freeze
-  SCOPES = %w[ openid profile email address verification_status ].freeze
+  SCOPES = %w[ openid profile email address slack_id verification_status ].freeze
   JWKS_CACHE_KEY = "hack_club_auth/jwks".freeze
 
   class Error < StandardError; end
