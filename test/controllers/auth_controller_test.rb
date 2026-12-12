@@ -74,6 +74,17 @@ class AuthControllerTest < ActionDispatch::IntegrationTest
     assert_select ".site-header a[href='#{projects_path}']", text: /Projects/
   end
 
+  test "signing in queues the Slack channel join until it has worked" do
+    assert_enqueued_with(job: JoinSlackChannelJob) { sign_in_as sub: "ident!slacker", slack_id: "U999" }
+    user = User.find_by!(hca_id: "ident!slacker")
+
+    delete logout_path
+    user.update!(slack_channel_joined_at: Time.current)
+    assert_no_enqueued_jobs(only: JoinSlackChannelJob) { sign_in_as sub: "ident!slacker", slack_id: "U999" }
+
+    assert_no_enqueued_jobs(only: JoinSlackChannelJob) { sign_in_as sub: "ident!noslack" }
+  end
+
   test "callback rejects a missing or wrong state" do
     stub HackClubAuth, :post_json, ->(*) { flunk "must not exchange the code" }
 

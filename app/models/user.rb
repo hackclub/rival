@@ -75,6 +75,9 @@ class User < ApplicationRecord
     nil
   end
 
+  # Signed in with a Slack ID but not added to #rival yet (JoinSlackChannelJob).
+  def needs_slack_channel? = slack_id.present? && slack_channel_joined_at.nil?
+
   # Their address as lines for a label, or nil without one.
   def address_lines
     return if address.blank?
