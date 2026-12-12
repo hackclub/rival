@@ -84,6 +84,19 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "snake card renders its 8 by 8 board and controls" do
+    get root_path
+
+    assert_select "#hero-deck-panel-snake [data-controller=snake-game]" do
+      assert_select "[data-snake-game-target=cells] .snake__cell", count: 64
+      assert_select "input[type=radio][name=snake-game-speed]", count: 4
+      assert_select "[data-snake-game-target=modeButton]", text: "Play myself"
+      assert_select "[data-snake-game-target=dpad][hidden]"
+      assert_select "[data-direction=up][aria-label='Move up']"
+      assert_select "[data-direction=down][aria-label='Move down']"
+    end
+  end
+
   test "how it works lists the three steps in order" do
     get root_path
 
@@ -121,18 +134,20 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "there is no snake card" do
+  test "snake appears alongside Wordle in the game deck" do
     get root_path
 
-    assert_select "#hero-deck-tab-snake", count: 0
-    assert_select "#hero-deck-panel-snake", count: 0
+    assert_select "#hero-deck-tab-wordle", count: 1
+    assert_select "#hero-deck-panel-wordle", count: 1
+    assert_select "#hero-deck-tab-snake", count: 1
+    assert_select "#hero-deck-panel-snake", count: 1
   end
 
   test "game cards share the layout" do
     get root_path
 
-    assert_select ".game-card", count: 4
-    [ "Chess", "Connect 4", "2048", "Wordle" ].each { |title| assert_select ".game-card__title", text: title }
+    assert_select ".game-card", count: 5
+    [ "Chess", "Connect 4", "2048", "Wordle", "Snake" ].each { |title| assert_select ".game-card__title", text: title }
     assert_select ".game-card input[name$=difficulty]", count: 10 # Chess and Connect 4
   end
 

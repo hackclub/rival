@@ -6,6 +6,7 @@ module PagesHelper
     CardDeckHelper::Card.new(key: "connect-4", label: "Connect 4", icon: "home/connect-4-logo.svg", partial: "pages/home/cards/connect_four"),
     CardDeckHelper::Card.new(key: "2048", label: "2048", icon: "home/2048-logo.svg", partial: "pages/home/cards/game_2048"),
     CardDeckHelper::Card.new(key: "wordle", label: "Wordle", icon: "home/wordle-logo.svg", partial: "pages/home/cards/wordle"),
+    CardDeckHelper::Card.new(key: "snake", label: "Snake", icon: "home/snake-logo.svg", partial: "pages/home/cards/snake"),
     CardDeckHelper::Card.new(key: "more", label: "More games", glyph: "+", label_hidden: true)
   ].freeze
 
