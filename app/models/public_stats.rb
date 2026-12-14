@@ -18,7 +18,8 @@ class PublicStats
   end
 
   def to_h
-    { generated_at: Time.current, day: Program.day(@today), days: Program::DATES.count,
+    { generated_at: Time.current, day: (@today - Program::STATS_DAY_ONE).to_i + 1,
+      days: (Program::DATES.end - Program::STATS_DAY_ONE).to_i + 1,
       totals:, funnel:, daily:, growth: Growth.new(today: @today).to_h, prizes:, streaks: }
   end
 

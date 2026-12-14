@@ -13,7 +13,7 @@
     </nav>
     <h1 class="dashboard__title">Rival in numbers.</h1>
     <p class="stats__note">
-      <% if @stats[:day] < 1 %>Starts <%= stat_date(Program::DATES.begin) %>.<% elsif @stats[:day] > @stats[:days] %>That's a wrap.<% else %>Day <%= @stats[:day] %> of <%= @stats[:days] %>.<% end %>
+      <% if @stats[:day] < 1 %>Starts <%= stat_date(Program::STATS_DAY_ONE) %>.<% elsif @stats[:day] > @stats[:days] %>That's a wrap.<% else %>Day <%= @stats[:day] %> of <%= @stats[:days] %>.<% end %>
       Totals across everyone building, with nobody named.
     </p>
   </header>

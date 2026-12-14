@@ -11,10 +11,10 @@ class PublicStatsTest < ActiveSupport::TestCase
   def coded(user, day, seconds) = DailyActivity.create!(user:, day:, seconds:, fetched_at: Time.current)
 
   test "exact numbers, even small ones" do
-    travel_to START + 1 do
+    travel_to Program::STATS_DAY_ONE do
       stats = PublicStats.new.to_h
 
-      assert_equal 2, stats[:day]
+      assert_equal 1, stats[:day], "day 1 is Dec 14, not Dec 1"
       assert_equal 2, stats[:totals][:builders], "the two projects in the fixtures"
       assert_equal 0.0, stats[:totals][:hours]
       assert_equal [ 2, 2, 0 ], stats[:funnel].first(3).map { it[:count] }
