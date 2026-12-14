@@ -71,7 +71,7 @@ class AuthControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "Hey, Fiona."
 
     get root_path
-    assert_select ".site-header a[href='#{projects_path}']", text: /Projects/
+    assert_redirected_to projects_path
   end
 
   test "signing in queues the Slack channel join until it has worked" do

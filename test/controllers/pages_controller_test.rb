@@ -10,6 +10,13 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "a.btn--primary", text: /Start building/
   end
 
+  test "signed-in people are sent from the landing page to their projects" do
+    sign_in_as
+    get root_path
+
+    assert_redirected_to projects_path
+  end
+
   test "hero deck renders one tab and panel per card with exactly one selected" do
     get root_path
 
