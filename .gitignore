@@ -34,3 +34,11 @@
 # Ignore key files for decrypting credentials and more.
 /config/*.key
 
+
+# Local design assets and promo media
+/*.mp4
+/design/
+/generated_images/
+/public/score-*-*.html
+/public/streaks-sample-*.html
+/public/rival-promotion.html
