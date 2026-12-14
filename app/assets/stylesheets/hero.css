@@ -102,16 +102,8 @@
 .hero__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4);
-}
-
-/* When both buttons can't sit side by side, stack them full width rather
-   than letting one wrap on its own. */
-@container (max-width: 27.5rem) {
-  .hero__actions {
-    display: grid;
-    width: 100%;
-  }
+  align-items: center;
+  gap: clamp(12px, 5cqi, 28px);
 }
 
 /* Stacked (below 1200px): centre the intro above the deck. */
@@ -146,4 +138,41 @@
     opacity: 0;
     transform: translateY(16px);
   }
+}
+
+/* A loose pawn beside the raised Start key. */
+.hero__actions .btn {
+  box-shadow: 0 4px 0 var(--color-accent), 0 6px 0 var(--color-ink);
+}
+
+.hero__actions .btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--color-accent), 0 8px 0 var(--color-ink);
+}
+
+.hero__actions .btn:active {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 var(--color-ink);
+}
+
+.hero__pawn {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.hero__pawn canvas {
+  display: block;
+  width: clamp(56px, 21cqi, 94px);
+  height: auto;
+}
+
+@container (max-width: 17rem) {
+  .hero__actions { flex-direction: column-reverse; }
+}
+
+.hero__pawn:disabled {
+  background: url("mr-p.svg") center / contain no-repeat;
+  cursor: default;
 }

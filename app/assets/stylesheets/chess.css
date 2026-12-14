@@ -209,3 +209,14 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .chess__square > .chess__piece {
+    transition: translate 150ms var(--ease-out), filter 150ms var(--ease-out);
+  }
+
+  .chess__square[data-selected]:not([data-dragging]) > .chess__piece {
+    translate: 0 -9%;
+    filter: drop-shadow(0 4px 1px rgb(17 17 17 / 28%));
+  }
+}

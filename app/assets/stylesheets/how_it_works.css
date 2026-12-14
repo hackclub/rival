@@ -212,3 +212,25 @@
     align-items: center;
   }
 }
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .step {
+    transform-style: preserve-3d;
+    transform: perspective(950px) rotateX(var(--pitch, 0deg)) rotateY(var(--yaw, 0deg));
+    transition: translate 220ms var(--ease-out), transform 180ms var(--ease-out);
+  }
+
+  .step__image {
+    transition: rotate 260ms var(--ease-out), transform 220ms var(--ease-out), filter 220ms var(--ease-out);
+  }
+
+  .steps__item:hover .step__image {
+    transform: translateZ(36px);
+    filter: drop-shadow(3px 5px 0 rgb(17 17 17 / 20%));
+  }
+
+  .steps__item:hover .step__number {
+    transform: translateZ(16px);
+    box-shadow: 2px 3px 0 var(--color-accent);
+  }
+}

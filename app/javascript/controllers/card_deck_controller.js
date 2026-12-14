@@ -9,9 +9,10 @@ import { Controller } from "@hotwired/stimulus"
 const DURATION = 460
 const EASING = "cubic-bezier(0.22, 1, 0.36, 1)"
 
-const AT_REST = { transform: "none", opacity: 1 }
-const IN_STACK = { transform: "translate3d(14px, 14px, 0) scale(0.97)", opacity: 0 }
-const DEALT_OFF = { transform: "translate3d(-42%, -4%, 0) rotate(-7deg)", opacity: 0 }
+const AT_REST = { transform: "perspective(1100px) translate3d(0, 0, 0) rotateY(0deg) rotateZ(0deg)", opacity: 1 }
+const LIFTED = { transform: "perspective(1100px) translate3d(-9%, -3%, 38px) rotateY(-13deg) rotateZ(-3deg)", opacity: 1 }
+const IN_STACK = { transform: "perspective(1100px) translate3d(14px, 14px, -45px) rotateX(4deg)", opacity: 0 }
+const DEALT_OFF = { transform: "perspective(1100px) translate3d(-42%, -4%, 60px) rotateY(-24deg) rotateZ(-7deg)", opacity: 0 }
 
 export default class extends Controller {
   static targets = ["tab", "panel"]
@@ -72,8 +73,8 @@ export default class extends Controller {
 
     const options = { duration: DURATION, easing: EASING, fill: "forwards" }
     this.animations = [
-      outgoing.animate([AT_REST, forward ? DEALT_OFF : IN_STACK], options),
-      incoming.animate([forward ? IN_STACK : DEALT_OFF, AT_REST], options)
+      outgoing.animate(forward ? [AT_REST, LIFTED, DEALT_OFF] : [AT_REST, IN_STACK], options),
+      incoming.animate(forward ? [IN_STACK, AT_REST] : [DEALT_OFF, LIFTED, AT_REST], options)
     ]
 
     const running = this.animations

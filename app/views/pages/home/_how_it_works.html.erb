@@ -4,7 +4,8 @@
 
     <ol class="steps">
       <% how_it_works_steps.each_with_index do |step, index| %>
-        <li class="steps__item">
+        <li class="steps__item" data-controller="tilt"
+            data-action="pointermove->tilt#move pointerleave->tilt#reset pointercancel->tilt#reset">
           <article class="step">
             <%= image_tag step[:image], alt: step[:alt], class: "step__image",
                           width: step[:size][0], height: step[:size][1], loading: "lazy", decoding: "async" %>
