@@ -34,8 +34,14 @@ port ENV.fetch("PORT", 3000)
 # Allow puma to be restarted by `bin/rails restart` command.
 plugin :tmp_restart
 
-# Run the Solid Queue supervisor inside of Puma for single-server deployments.
-plugin :solid_queue if ENV["SOLID_QUEUE_IN_PUMA"]
+# Run Solid Queue inside Puma for single-server deployments.
+# Only "true" turns it on: any other value (even "false") is a non-empty string, which Ruby treats as true.
+if ENV["SOLID_QUEUE_IN_PUMA"] == "true"
+  plugin :solid_queue
+  # Run the worker, dispatcher and scheduler as threads in this process. The default
+  # (:fork) boots four extra copies of the app, which roughly quadruples memory.
+  solid_queue_mode :async
+end
 
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.
 # In other environments, only set the PID file if requested.
