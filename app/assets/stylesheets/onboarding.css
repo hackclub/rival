@@ -234,6 +234,15 @@
   max-height: calc(100dvh - var(--guide-h, 9rem) - var(--guide-head) - 2 * var(--space-4));
 }
 
+/* On phones the panel has its own max-height, so it needs the same room, or
+   its buttons (at the bottom) end up under Mr. P's speech box. Desktop has
+   room, so it keeps its own layout. */
+@media (max-width: 640px) {
+  .modal--guided:not(.modal--wide) .modal__panel {
+    max-height: calc(100dvh - var(--guide-h, 9rem) - var(--guide-head) - 2 * var(--space-4) - 8px);
+  }
+}
+
 :root { --guide-head: 4.25rem; }
 
 @media (max-width: 640px) {

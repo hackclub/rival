@@ -26,6 +26,7 @@ class AuthController < ApplicationController
     reset_session # New session on sign in, against session fixation.
     session[:user_id] = user.id
     JoinSlackChannelJob.perform_later(user.id) if user.needs_slack_channel?
+    SyncSlackDisplayNameJob.perform_later(user.id) if user.slack_id.present?
     redirect_to projects_path
   rescue HackClubAuth::Error => e
     Rails.logger.warn("[auth] #{e.message}")

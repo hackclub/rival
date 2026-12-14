@@ -85,6 +85,13 @@ class AuthControllerTest < ActionDispatch::IntegrationTest
     assert_no_enqueued_jobs(only: JoinSlackChannelJob) { sign_in_as sub: "ident!noslack" }
   end
 
+  test "signing in refreshes their Slack display name, if they have a Slack ID" do
+    assert_enqueued_with(job: SyncSlackDisplayNameJob) { sign_in_as sub: "ident!slacker", slack_id: "U999" }
+
+    delete logout_path
+    assert_no_enqueued_jobs(only: SyncSlackDisplayNameJob) { sign_in_as sub: "ident!noslack" }
+  end
+
   test "callback rejects a missing or wrong state" do
     stub HackClubAuth, :post_json, ->(*) { flunk "must not exchange the code" }
 

@@ -93,10 +93,11 @@ class User < ApplicationRecord
   def name = [ first_name, last_name ].compact_blank.join(" ").presence || nickname.presence || email
   def greeting_name = first_name.presence || name
 
-  # The name the standings show: their Hack Club nickname, or first name and
-  # last initial. Never a full name.
+  # The name the standings show: their Slack display name (SyncSlackDisplayNameJob),
+  # else their Hack Club nickname, else first name and last initial. Never a
+  # full name.
   def display_name
-    nickname.presence || [ first_name.presence || "Player", last_name.present? ? "#{last_name[0]}." : nil ].compact.join(" ")
+    slack_display_name.presence || nickname.presence || [ first_name.presence || "Player", last_name.present? ? "#{last_name[0]}." : nil ].compact.join(" ")
   end
 
   # Their days start and end in their own time zone (from their browser, set

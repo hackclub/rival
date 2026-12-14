@@ -23,11 +23,11 @@
 <% else %>
   <section class="goal lock-in" aria-labelledby="lock_in_title" data-controller="dialog" data-onboarding="lock-in">
     <div class="goal__head">
-      <p class="goal__kicker">This week's challenge</p>
+      <p class="goal__kicker">Weekly challenge</p>
       <h2 class="goal__name" id="lock_in_title">Lock in</h2>
     </div>
     <p class="goal__line lock-in__pitch">
-      Promise hours on one project and ship it by Sunday for up to
+      Promise hours on one project this week and ship it by Sunday for up to
       <strong>+<%= LockIn::TIERS.values.max %> pawns</strong>.
     </p>
     <button type="button" class="btn btn--sm" data-action="dialog#open" aria-haspopup="dialog">Lock in…</button>
@@ -39,7 +39,8 @@
           <button type="button" class="modal__close" data-action="dialog#close" aria-label="Close">×</button>
         </header>
         <p>
-          Hit the hours on one project and ship it by Sunday night (UTC), and the bonus is yours.
+          This lock-in covers this week only. Hit the hours on one project and ship it by Sunday night (UTC), and the bonus is yours.
+          You can lock in again next week.
           Hours count from today. Miss and you lose nothing, but you can't change it once it's locked.
         </p>
         <% if projects.present? %>

@@ -6,6 +6,13 @@ namespace :rival do
     end
   end
 
+  desc "Fetch the Slack display name of everyone who hasn't got one yet, one a second (Slack's rate limit)."
+  task sync_slack_names: :environment do
+    User.where.not(slack_id: nil).where(slack_display_name: nil).find_each.with_index do |user, index|
+      SyncSlackDisplayNameJob.set(wait: index.seconds).perform_later(user.id)
+    end
+  end
+
   desc "Pay last week's top 3 in the standings, if nobody has yet. (AwardStandingsJob does this daily by itself.)"
   task award_standings: :environment do
     awards = Standings.award!(Standings.current_week_start - 7)
