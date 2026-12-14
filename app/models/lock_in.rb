@@ -38,10 +38,10 @@ class LockIn < ApplicationRecord
 
   # Settles every week that's been over for Standings::AWARD_AFTER (late
   # Hackatime data in by then) and isn't settled yet.
-  def self.settle_due!
-    last_due_week = (Time.current.utc - Standings::AWARD_AFTER).to_date - 7
-    unsettled.where(week_start: ..last_due_week).find_each(&:settle!)
-  end
+  def self.settle_due! = due.find_each(&:settle!)
+
+  # Unsettled weeks that have been over for Standings::AWARD_AFTER.
+  def self.due = unsettled.where(week_start: ..((Time.current.utc - Standings::AWARD_AFTER).to_date - 7))
 
   def week = week_start..(week_start + 6)
   def ends_at = (week_start + 7).in_time_zone("UTC")

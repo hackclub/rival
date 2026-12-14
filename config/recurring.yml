@@ -1,0 +1,16 @@
+# Scheduled work, run by Solid Queue inside the web process (see
+# SOLID_QUEUE_IN_PUMA). The payout jobs run daily and only act once a week has
+# been over for Standings::AWARD_AFTER; they never pay twice.
+production:
+  sync_activity:
+    class: SyncActivityJob
+    schedule: every hour at minute 0
+  award_standings:
+    class: AwardStandingsJob
+    schedule: "0 3 * * * UTC"
+  settle_lock_ins:
+    class: SettleLockInsJob
+    schedule: "0 3 * * * UTC"
+  clear_solid_queue_finished_jobs:
+    command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
+    schedule: every hour at minute 12
