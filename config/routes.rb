@@ -49,6 +49,7 @@ Rails.application.routes.draw do
     resources :shop_items, except: :show
     resources :projects, only: %i[ index show ]
     resources :ships, only: :index
+    resource :stats, only: :show
     resources :orders, only: :index do
       member do
         patch :approve

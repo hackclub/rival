@@ -1,0 +1,52 @@
+<%# locals: (rows:, series:, percent: false) -%>
+<%# One line chart, a slot per day of Rival so it lines up with the columns: `rows` (one per day, with :date and the
+    series' keys, nil where there's nothing yet) drawn as `series` (key, label, colour token, dashed?). Every day is
+    a hover target that shows all the series' values; the ends are labelled; the table has it all. %>
+<% axis_max = percent ? 1 : stat_axis_max(rows.flat_map { |row| series.map { row[it[:key]] } }.compact.max) %>
+<% format = ->(value) { percent ? stat_percent(value) : stat(value.is_a?(Float) ? value.round(1) : value) } %>
+<div class="stats__lines" aria-hidden="true">
+  <div class="stats__grid">
+    <% (percent ? [ "100%", "50%", "0%" ] : stat_ticks(axis_max)).each do |tick| %><span><%= tick %></span><% end %>
+  </div>
+  <svg class="stats__lines-svg" viewBox="0 0 1000 100" preserveAspectRatio="none" focusable="false">
+    <% series.each do |one| %>
+      <% stat_line_runs(rows, one[:key], axis_max).each do |points| %>
+        <polyline class="stats__line" points="<%= points %>" style="--series: var(--<%= one[:color] %>)" <%= tag.attributes(stroke_dasharray: "6 4") if one[:dashed] %> />
+      <% end %>
+    <% end %>
+  </svg>
+  <div class="stats__lines-ends">
+    <% stat_line_ends(rows, series, axis_max).each do |one| %>
+      <span class="<%= class_names("stats__line-end", "stats__line-end--flip" => one[:x] > 80) %>" style="left: <%= one[:x].round(2) %>%; top: <%= one[:y] %>%; --series: var(--<%= one[:series][:color] %>)">
+        <i></i><%= format.call(one[:value]) %>
+      </span>
+    <% end %>
+  </div>
+  <div class="stats__hits">
+    <% rows.each_with_index do |row, index| %>
+      <% values = series.filter_map { |one| "#{one[:label]} #{format.call(row[one[:key]])}" unless row[one[:key]].nil? } %>
+      <div class="stats__hit" data-tooltip="<%= stat_date(row[:date]) %>: <%= values.any? ? values.join(", ") : "still to come" %>">
+        <%= stat_axis_date(row[:date], index) %>
+      </div>
+    <% end %>
+  </div>
+</div>
+<ul class="stats__legend" aria-hidden="true">
+  <% series.each do |one| %>
+    <li><span class="<%= class_names("stats__legend-key", "stats__legend-key--dashed" => one[:dashed]) %>" style="--series: var(--<%= one[:color] %>)"></span> <%= one[:label] %></li>
+  <% end %>
+</ul>
+<details class="stats__table-view">
+  <summary>Show as a table</summary>
+  <div class="stats__scroll">
+    <table class="stats__table">
+      <thead><tr><th scope="col">Day</th><% series.each do |one| %><th class="stats__number" scope="col"><%= one[:label] %></th><% end %></tr></thead>
+      <tbody>
+        <% rows.each do |row| %>
+          <% next if series.all? { row[it[:key]].nil? } %>
+          <tr><th scope="row"><%= stat_date(row[:date]) %></th><% series.each do |one| %><td class="stats__number"><%= row[one[:key]].nil? ? "" : format.call(row[one[:key]]) %></td><% end %></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</details>

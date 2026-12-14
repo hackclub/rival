@@ -29,6 +29,7 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     get admin_root_path
     assert_response :success
     assert_select "a.admin-link[href='#{admin_users_path}']", text: /Users/
+    assert_select "a.admin-link[href='#{admin_stats_path}']", text: /Stats/
     assert_select "a.side-nav__link[aria-current=page][href='#{admin_root_path}']", text: /Admin/
   end
 
@@ -103,7 +104,7 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
 
   private
 
-  def admin_pages = [ admin_root_path, admin_users_path, admin_user_path(users(:fiona)) ]
+  def admin_pages = [ admin_root_path, admin_stats_path, admin_users_path, admin_user_path(users(:fiona)) ]
 
   # Defines `name` on `mod` for the block (shadowing an inherited one).
   def stub_const(mod, name, value)

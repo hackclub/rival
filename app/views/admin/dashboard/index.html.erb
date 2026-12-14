@@ -51,4 +51,10 @@
       <span class="admin-link__meta"><%= pluralize(@pending_order_count, "order") %> waiting for review</span>
     <% end %>
   </li>
+  <li>
+    <%= link_to admin_stats_path, class: "admin-link" do %>
+      <span class="admin-link__title">Stats <span class="btn__icon btn__icon--nudge" aria-hidden="true">→</span></span>
+      <span class="admin-link__meta">Hours, shipping and who's coding each day</span>
+    <% end %>
+  </li>
 </ul>

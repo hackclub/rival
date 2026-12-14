@@ -1,0 +1,9 @@
+# Rival's dates: Hackatime time counts from the first day (Hackatime::START_DATE)
+# to the last, inclusive.
+module Program
+  DATES = (Hackatime::START_DATE..Date.new(2027, 2, 1)).freeze
+
+  # Which day of Rival `date` is (1 on the first); 0 or less before it starts,
+  # more than DATES.count once it's over.
+  def self.day(date = Date.current) = (date - DATES.begin).to_i + 1
+end

@@ -1,0 +1,132 @@
+<% content_for :title, "Stats · Admin · Rival" %>
+<% totals, streaks, daily = @stats.values_at(:totals, :streaks, :daily) %>
+<% hours_axis = stat_axis_max(daily.map { it[:hours] }.max) %>
+<% peak = daily.reject { it[:future] || it[:hours].zero? }.max_by { it[:hours] } %>
+
+<%# Rival in numbers (PublicStats), for anyone: exact totals, and no names. Charts are
+    drawn for the eye only (aria-hidden); each has a table with the same numbers. %>
+<div class="stats" data-controller="stats-tooltip"
+     data-action="pointerover->stats-tooltip#show pointerout->stats-tooltip#hide">
+  <header class="stats__header">
+    <nav class="admin-crumbs" aria-label="Breadcrumb">
+      <%= link_to "Admin", admin_root_path %> <span aria-hidden="true">/</span> <span aria-current="page">Stats</span>
+    </nav>
+    <h1 class="dashboard__title">Rival in numbers.</h1>
+    <p class="stats__note">
+      <% if @stats[:day] < 1 %>Starts <%= stat_date(Program::DATES.begin) %>.<% elsif @stats[:day] > @stats[:days] %>That's a wrap.<% else %>Day <%= @stats[:day] %> of <%= @stats[:days] %>.<% end %>
+      Totals across everyone building, with nobody named.
+    </p>
+  </header>
+
+  <section class="stats__tiles" aria-label="Totals">
+    <div class="stats__tile"><span>Builders</span><strong><%= stat(totals[:builders]) %></strong></div>
+    <div class="stats__tile"><span>Hours coded</span><strong><%= stat(totals[:hours]) %></strong></div>
+    <div class="stats__tile"><span>Projects shipped</span><strong><%= stat(totals[:shipped]) %></strong></div>
+    <div class="stats__tile"><span>Hours shipped</span><strong><%= stat(totals[:shipped_hours]) %></strong></div>
+    <div class="stats__tile"><span>Prizes ordered</span><strong><%= stat(totals[:prizes]) %></strong></div>
+  </section>
+
+  <section class="stats__card" aria-labelledby="stats-daily">
+    <h2 class="stats__heading" id="stats-daily">Hours coded each day</h2>
+    <div class="stats__columns" style="--axis-max: <%= hours_axis %>" aria-hidden="true">
+      <div class="stats__grid">
+        <% stat_ticks(hours_axis).each do |tick| %><span><%= tick %></span><% end %>
+      </div>
+      <% daily.each_with_index do |d, index| %>
+        <% tip = d[:future] ? "#{stat_date(d[:date])}: still to come" : "#{stat_date(d[:date])}: #{d[:hours]} hours by #{pluralize(d[:builders], "builder")}" %>
+        <div class="stats__column" <%= "data-future" if d[:future] %> data-tooltip="<%= tip %>">
+          <span class="stats__column-bar" style="--value: <%= d[:hours] %>">
+            <% if d.equal?(peak) %><span class="stats__column-label"><%= d[:hours] %></span><% end %>
+          </span>
+          <%= stat_axis_date(d[:date], index) %>
+        </div>
+      <% end %>
+    </div>
+    <details class="stats__table-view">
+      <summary>Show as a table</summary>
+      <table class="stats__table">
+        <thead><tr><th scope="col">Day</th><th class="stats__number" scope="col">Hours</th><th class="stats__number" scope="col">Builders</th></tr></thead>
+        <tbody>
+          <% daily.reject { it[:future] }.each do |d| %>
+            <tr><th scope="row"><%= stat_date(d[:date]) %></th><td class="stats__number"><%= stat(d[:hours]) %></td><td class="stats__number"><%= stat(d[:builders]) %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </details>
+  </section>
+
+  <%= render "admin/stats/growth", growth: @stats[:growth], signups: @signups %>
+
+  <section class="stats__card" aria-labelledby="stats-funnel">
+    <h2 class="stats__heading" id="stats-funnel">From signing in to shipping</h2>
+    <% first = @stats[:funnel].first[:count] %>
+    <table class="stats__bars">
+      <thead class="sr-only"><tr><th scope="col">Step</th><th scope="col">People</th><th scope="col">Of everyone who signed in</th></tr></thead>
+      <tbody>
+        <% @stats[:funnel].each do |step| %>
+          <tr>
+            <th scope="row"><%= step[:label] %></th>
+            <td class="stats__bar-cell">
+              <span class="stats__bar" style="--share: <%= first.positive? ? step[:count].fdiv(first).round(4) : 0 %>"></span>
+              <span class="stats__bar-value"><%= stat(step[:count]) %></span>
+            </td>
+            <td class="stats__bar-share"><%= stat_share(step[:share]) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </section>
+
+  <div class="stats__pair">
+    <section class="stats__card" aria-labelledby="stats-prizes">
+      <h2 class="stats__heading" id="stats-prizes">The prizes people want</h2>
+      <% if @stats[:prizes].any? %>
+        <% most = @stats[:prizes].map { it[:saving] }.max %>
+        <table class="stats__bars">
+          <thead><tr><th scope="col">Prize</th><th scope="col">Saving for it</th><th class="stats__bar-share" scope="col">Ordered</th></tr></thead>
+          <tbody>
+            <% @stats[:prizes].each do |prize| %>
+              <tr>
+                <th scope="row"><%= prize[:label] %></th>
+                <td class="stats__bar-cell">
+                  <span class="stats__bar" style="--share: <%= most.positive? ? prize[:saving].fdiv(most).round(4) : 0 %>"></span>
+                  <span class="stats__bar-value"><%= stat(prize[:saving]) %></span>
+                </td>
+                <td class="stats__bar-share"><%= stat(prize[:ordered]) %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% else %>
+        <p class="stats__note">Nobody's picked a prize to save for yet.</p>
+      <% end %>
+    </section>
+
+    <section class="stats__card" aria-labelledby="stats-streaks">
+      <h2 class="stats__heading" id="stats-streaks">Streaks and lock-ins</h2>
+      <div class="stats__tiles stats__tiles--small">
+        <div class="stats__tile"><span>On a streak</span><strong><%= stat(streaks[:on_streak]) %></strong></div>
+        <div class="stats__tile"><span>Longest going</span><strong><%= streaks[:longest] ? pluralize(streaks[:longest], "day") : "—" %></strong></div>
+        <div class="stats__tile"><span>Locked in this week</span><strong><%= stat(streaks[:locked_in]) %></strong></div>
+      </div>
+      <% most = streaks[:pieces].map { it[:people] }.max %>
+      <table class="stats__bars">
+        <thead><tr><th scope="col">Streak piece</th><th scope="col">People</th></tr></thead>
+        <tbody>
+          <% streaks[:pieces].each do |piece| %>
+            <tr>
+              <th scope="row"><%= piece[:label] %> <span class="stats__muted">(day <%= piece[:from_day] %>+)</span></th>
+              <td class="stats__bar-cell">
+                <span class="stats__bar" style="--share: <%= most.positive? ? piece[:people].fdiv(most).round(4) : 0 %>"></span>
+                <span class="stats__bar-value"><%= stat(piece[:people]) %></span>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <p class="stats__note">Updated <%= time_ago_in_words(@stats[:generated_at]) %> ago. Hours come from Hackatime and catch up through the day.</p>
+  <div class="stats__tooltip" data-stats-tooltip-target="tip" role="tooltip" hidden></div>
+</div>

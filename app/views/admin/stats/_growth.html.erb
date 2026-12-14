@@ -1,0 +1,156 @@
+<%# locals: (growth:, signups:) -%>
+<%# Who's coding each day (Growth): everyone in one of Duolingo's states by when they last coded, day by day. %>
+<% latest = growth[:latest] %>
+<% columns = growth[:days].map { |row| row[:date] == growth.dig(:today, :date) ? growth[:today].merge(so_far: true) : row } %>
+<% states = growth_series_present(StatsHelper::GROWTH_STATE_SERIES, columns) %>
+<% axis = stat_axis_max(columns.map { it[:dau].to_i }.max) %>
+<% busiest = columns.reject { it[:future] || it[:so_far] || it[:dau].zero? }.max_by { it[:dau] } %>
+<section class="stats__card" aria-labelledby="stats-growth" id="growth">
+  <h2 class="stats__heading" id="stats-growth">Who's coding each day</h2>
+  <p class="stats__note">
+    Everyone who coded <%= growth[:active_minutes] %> minutes or more on their Rival projects that day, sorted by when
+    they last coded, after <a href="https://blog.duolingo.com/growth-model-duolingo/" target="_blank" rel="noopener">Duolingo's growth model</a>.
+    A day counts once it's over; today's column is how far it's got.
+  </p>
+
+  <% if latest %>
+    <div class="stats__tiles stats__tiles--small stats__tiles--row">
+      <div class="stats__tile"><span>Coded yesterday <abbr title="Daily active builders">DAU</abbr></span><strong><%= stat(latest[:dau]) %></strong></div>
+      <div class="stats__tile"><span>Coded this week <abbr title="Weekly active builders">WAU</abbr></span><strong><%= stat(latest[:wau]) %></strong></div>
+      <div class="stats__tile"><span>Coded this month <abbr title="Monthly active builders">MAU</abbr></span><strong><%= stat(latest[:mau]) %></strong></div>
+      <div class="stats__tile"><span>DAU ÷ MAU</span><strong><%= stat_percent(latest[:mau].positive? ? latest[:dau].fdiv(latest[:mau]) : nil) %></strong></div>
+      <div class="stats__tile"><span>Came back the next day <abbr title="Current user retention rate">CURR</abbr>, last <%= Growth::RATE_WINDOW %> days</span><strong><%= stat_percent(latest[:curr]) %></strong></div>
+    </div>
+  <% end %>
+
+  <h3 class="stats__subheading">Coding each day, by when they last coded</h3>
+  <div class="stats__columns" style="--axis-max: <%= axis %>" aria-hidden="true">
+    <div class="stats__grid">
+      <% stat_ticks(axis).each do |tick| %><span><%= tick %></span><% end %>
+    </div>
+    <% columns.each_with_index do |row, index| %>
+      <% date = stat_date(row[:date]) %>
+      <% parts = states.filter_map { |one| "#{row[one[:key]]} #{one[:label].downcase}" if row[one[:key]].to_i.positive? } %>
+      <% tip = if row[:future] && !row[:so_far] then "#{date}: still to come"
+               else "#{date}#{" so far" if row[:so_far]}: #{pluralize(row[:dau], "builder")}#{" · #{parts.join(", ")}" if parts.any?}" end %>
+      <div class="stats__column" <%= "data-future" if row[:future] && !row[:so_far] %> <%= "data-so-far" if row[:so_far] %> data-tooltip="<%= tip %>">
+        <span class="stats__stack">
+          <% if row.equal?(busiest) %><span class="stats__column-label"><%= row[:dau] %></span><% end %>
+          <% states.reverse_each do |one| %>
+            <% next if row[one[:key]].to_i.zero? %>
+            <span class="stats__segment" style="--value: <%= row[one[:key]] %>; --series: var(--<%= one[:color] %>)"></span>
+          <% end %>
+        </span>
+        <%= stat_axis_date(row[:date], index) %>
+      </div>
+    <% end %>
+  </div>
+  <ul class="stats__legend" aria-hidden="true">
+    <% states.each do |one| %>
+      <li><span class="stats__legend-key stats__legend-key--fill" style="--series: var(--<%= one[:color] %>)"></span> <%= one[:label] %></li>
+    <% end %>
+  </ul>
+  <details class="stats__table-view">
+    <summary>Show as a table</summary>
+    <table class="stats__table">
+      <thead><tr><th scope="col">Day</th><th class="stats__number" scope="col">DAU</th><% states.each do |one| %><th class="stats__number" scope="col"><%= one[:label] %></th><% end %><th class="stats__number" scope="col">WAU</th><th class="stats__number" scope="col">MAU</th></tr></thead>
+      <tbody>
+        <% columns.reject { it[:future] && !it[:so_far] }.each do |row| %>
+          <tr><th scope="row"><%= stat_date(row[:date]) %><%= " so far" if row[:so_far] %></th><td class="stats__number"><%= stat(row[:dau]) %></td><% states.each do |one| %><td class="stats__number"><%= stat(row[one[:key]]) %></td><% end %><td class="stats__number"><%= stat(row[:wau]) %></td><td class="stats__number"><%= stat(row[:mau]) %></td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  </details>
+
+  <% if latest %>
+    <div class="stats__pair stats__panels">
+      <div class="stats__panel">
+        <h3 class="stats__subheading">Daily, weekly and monthly</h3>
+        <p class="stats__note">WAU coded in the last 7 days, MAU in the last 30.</p>
+        <%= render "admin/stats/lines", rows: growth[:days], series: StatsHelper::GROWTH_AUDIENCE_SERIES %>
+      </div>
+      <div class="stats__panel">
+        <h3 class="stats__subheading">Who comes back</h3>
+        <p class="stats__note">Of the builders in each state one day, the share coding the next. Pooled over <%= Growth::RATE_WINDOW %> days.</p>
+        <%= render "admin/stats/lines", rows: growth[:rates], series: growth_series_present(StatsHelper::GROWTH_RATE_SERIES, growth[:rates]), percent: true %>
+      </div>
+    </div>
+
+    <% projection = growth[:projections][signups] %>
+    <% if projection %>
+      <% levers = projection[:levers] %>
+      <div class="stats__panel">
+        <div class="stats__panel-header">
+          <h3 class="stats__subheading">The rest of Rival</h3>
+          <nav class="stats__toggle" aria-label="Where new builders come from">
+            <% StatsHelper::GROWTH_SIGNUP_LABELS.each do |option, label| %>
+              <%= link_to label, admin_stats_path(signups: (option unless option == Growth::Simulator::SIGNUPS.first), anchor: "growth"),
+                          class: class_names("stats__toggle-option", "stats__toggle-option--active" => option == signups),
+                          aria: { current: (option == signups ? "true" : nil) } %>
+            <% end %>
+          </nav>
+        </div>
+        <p class="stats__note">
+          <% if signups == "word_of_mouth" %>
+            New builders scale with the day before's DAU, as in Duolingo's compounding example: lately
+            <strong><%= number_with_precision(projection[:signups_per_dau] * 100, precision: 1) %></strong> new a day per 100 coding.
+            Every builder a better rate keeps brings more the next day, so the gains compound.
+          <% else %>
+            New builders held at their recent average of <strong><%= number_with_precision(projection[:new_per_day], precision: 1) %></strong> a day,
+            however DAU moves. Gains add up but don't compound.
+          <% end %>
+          Rates are the last <%= Growth::Simulator::WINDOW %> days'. By <%= stat_date(Program::DATES.end) %>, with nothing changed:
+          <strong><%= stat(projection[:baseline_dau].round) %></strong> DAU.
+        </p>
+        <%= render "admin/stats/lines", rows: projection[:rows], series: growth_projection_series(levers.first(Growth::Simulator::PROJECTED_LEVERS)) %>
+      </div>
+
+      <div class="stats__panel">
+        <h3 class="stats__subheading">Which rate to improve</h3>
+        <p class="stats__note">
+          Each row raises one rate by a tenth (60% becomes 66%) from today, the test Duolingo used to pick CURR, and shows the
+          DAU it adds by <%= stat_date(Program::DATES.end) %>. The last column is the builder-days lost over the rest of Rival by
+          starting <%= Growth::Simulator::DELAY_DAYS %> days later.
+        </p>
+        <div class="stats__scroll">
+          <table class="stats__table stats__levers">
+            <thead>
+              <tr><th scope="col">Rate</th><th class="stats__number" scope="col">Now</th><th class="stats__number" scope="col">DAU on the last day</th><th class="stats__number" scope="col">Added</th><th class="stats__number" scope="col">Builder-days lost by waiting <%= Growth::Simulator::DELAY_DAYS %> days</th></tr>
+            </thead>
+            <tbody>
+              <% levers.each do |lever| %>
+                <tr>
+                  <th scope="row"><%= StatsHelper::GROWTH_RATE_LABELS.fetch(lever[:rate]) %></th>
+                  <td class="stats__number"><%= stat_percent(lever[:current_rate]) %></td>
+                  <td class="stats__number"><%= stat(lever[:dau].round) %></td>
+                  <td class="stats__number">+<%= number_with_precision(lever[:lift], precision: 1, delimiter: ",") %></td>
+                  <td class="stats__number">−<%= number_with_precision(lever[:cost_of_waiting], precision: 1, delimiter: ",") %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <% end %>
+  <% end %>
+
+  <details class="stats__table-view">
+    <summary>States and rates</summary>
+    <dl class="stats__definitions">
+      <dt>New</dt><dd>First day coding is today.</dd>
+      <dt>Current</dt><dd>Coding today, and on at least one of the previous 6 days.</dd>
+      <dt>Reactivated</dt><dd>Coding today, last coded 7 to 29 days ago.</dd>
+      <dt>Resurrected</dt><dd>Coding today, last coded 30 or more days ago.</dd>
+      <dt>At-risk WAU</dt><dd>Not coding today, but on one of the previous 6 days.</dd>
+      <dt>At-risk MAU</dt><dd>Last coded 7 to 29 days ago.</dd>
+      <dt>Dormant</dt><dd>Last coded 30 or more days ago.</dd>
+      <dt>NURR</dt><dd>New user retention rate: the share of yesterday's new builders coding again today.</dd>
+      <dt>CURR</dt><dd>Current user retention rate: the share of yesterday's current builders coding again today.</dd>
+      <dt>RURR</dt><dd>Reactivated user retention rate: the share of yesterday's reactivated builders coding again today.</dd>
+      <dt>SURR</dt><dd>Resurrected user retention rate: the share of yesterday's resurrected builders coding again today.</dd>
+      <dt>iWAURR</dt><dd>At-risk WAU retention rate: the share of yesterday's at-risk WAU builders back today.</dd>
+      <dt>Reactivation</dt><dd>The share of yesterday's at-risk MAU builders back today.</dd>
+      <dt>Resurrection</dt><dd>The share of yesterday's dormant builders back today.</dd>
+    </dl>
+  </details>
+</section>
