@@ -1,4 +1,6 @@
-<%# locals: (projects:) -%>
+<%# locals: (projects:, tracked: nil) -%>
+<%# `tracked`: Hackatime projects they could count, likeliest first; nil if
+    Hackatime didn't say. Yes saves the pick through the project's own update. %>
 <%# The Projects page's outer dialog controller opens the new-project form. %>
 <% if projects.empty? %>
   <button type="button" class="streak-setup" data-action="dialog#open" aria-haspopup="dialog">
@@ -7,6 +9,35 @@
 <% elsif !current_user.hackatime_linked? %>
   <%= link_to "Link Hackatime →", new_hackatime_link_path(project: (projects.first.first if projects.one?)),
         class: "streak-setup", data: { turbo: false } %>
+<% elsif tracked&.any? %>
+  <% found = tracked.first %>
+  <div class="streak-found">
+    <p class="streak-found__text">
+      We spotted <strong><%= hackatime_duration(found.seconds) %></strong> on <strong><%= found.name %></strong>.
+      <%= projects.one? ? "Is that #{projects.first.last}?" : "Which bot is it?" %>
+    </p>
+    <div class="streak-found__actions">
+      <% projects.each do |id, name| %>
+        <%= button_to projects.one? ? "Yes, count it" : name, project_path(id), method: :patch,
+              params: { project: { hackatime_projects: [ found.name ] } },
+              class: "btn btn--sm#{" btn--primary" if projects.one?}", form_class: "contents",
+              form: { data: { turbo_frame: "_top" } } %>
+      <% end %>
+      <%= link_to "Pick another", projects_path(project: projects.first.first),
+            class: "streak-setup", data: { turbo_frame: "_top" } %>
+    </div>
+  </div>
+<% elsif tracked %>
+  <div class="streak-found">
+    <p class="streak-found__text">
+      Open your bot's folder in your editor and code for a few minutes. It'll show up here.
+      Only projects started since <%= Hackatime::START_DATE.to_fs(:long) %> count.
+    </p>
+    <div class="streak-found__actions">
+      <%= link_to "Check again", streak_path(refresh: 1), class: "btn btn--sm" %>
+      <%= external_link_to "Set up your editor", Hackatime::SITE, class: "streak-setup" %>
+    </div>
+  </div>
 <% elsif projects.one? %>
   <%= link_to "Choose a Hackatime project →", projects_path(project: projects.first.first),
         class: "streak-setup", data: { turbo_frame: "_top" } %>

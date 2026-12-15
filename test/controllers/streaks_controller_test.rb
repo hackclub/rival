@@ -11,8 +11,63 @@ class StreaksControllerTest < ActionDispatch::IntegrationTest
     user = users(:fiona)
     link_hackatime!(user)
     user.update!(activity_synced_at: Time.current)
-    get streak_path
+    stub_hackatime_projects(:down) { get streak_path }
     assert_select ".streak-setup[href='#{projects_path(project: project.id)}'][data-turbo-frame=_top]"
+    assert_select ".streak-found", count: 0
+
+    stub_hackatime_projects(:expired) { get streak_path }
+    assert_select ".streak-setup[href='#{new_hackatime_link_path(project: project.id)}'][data-turbo=false]"
+  end
+
+  test "time on an unpicked Hackatime project can be counted in one click" do
+    user = users(:fiona)
+    project = projects(:knight_rider)
+    link_hackatime!(user)
+    user.update!(activity_synced_at: Time.current)
+    DailyActivity.create!(user:, day: user.today, hackatime_seconds: { "knight-rider" => 4_800 }, fetched_at: Time.current)
+
+    stub_hackatime_projects([ [ "homework", 9_000 ], [ "knight-rider", 4_800 ] ]) do
+      get streak_path
+      assert_select ".streak-found__text", /1\.3 h on knight-rider\.\s+Is that Knight Rider\?/
+      assert_select ".streak-found form[action='#{project_path(project)}'][data-turbo-frame=_top]" do
+        assert_select "input[name=_method][value=patch]"
+        assert_select "input[name='project[hackatime_projects][]'][value=knight-rider]"
+      end
+      assert_empty project.reload.hackatime_projects, "nothing is counted until they say so"
+
+      patch project_path(project), params: { project: { hackatime_projects: [ "knight-rider" ] } }
+      assert_equal [ "knight-rider" ], project.reload.hackatime_projects
+      assert_equal "Knight Rider", project.name
+
+      get streak_path
+      assert_select ".streak-found", count: 0
+      assert_select ".streak-strip__number", "1", "time from before the pick counts"
+    end
+  end
+
+  test "with several bots it asks which one the time is for" do
+    user = users(:fiona)
+    link_hackatime!(user)
+    user.update!(activity_synced_at: Time.current)
+    other = user.projects.create!(name: "Snake", description: "Eats.")
+
+    stub_hackatime_projects([ [ "code", 600 ] ]) { get streak_path }
+    assert_select ".streak-found__text", /Which bot is it\?/
+    [ projects(:knight_rider), other ].each { assert_select ".streak-found form[action='#{project_path(it)}'] button", it.name }
+  end
+
+  test "with nothing on Hackatime yet it says what to do, and can check again" do
+    user = users(:fiona)
+    link_hackatime!(user)
+    user.update!(activity_synced_at: Time.current)
+
+    stub_hackatime_projects([]) do |calls|
+      get streak_path
+      assert_select ".streak-found", /code for a few minutes/
+      assert_select ".streak-found a[href=?]", streak_path(refresh: 1), "Check again"
+      get streak_path(refresh: 1)
+      assert_equal [ false, true ], calls
+    end
   end
 
   test "today's coding updates the week and sidebar together" do
