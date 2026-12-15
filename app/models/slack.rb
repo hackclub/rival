@@ -2,8 +2,8 @@ require "net/http"
 
 # The little of the Slack Web API we use, as the Rival bot (SLACK_BOT_TOKEN):
 # adding someone to a channel (needs channels:manage, or groups:write for a
-# private channel, and the bot has to be in the channel itself) and reading
-# their display name (users:read).
+# private channel, and the bot has to be in the channel itself), reading
+# their display name (users:read) and posting in #rival (chat:write).
 module Slack
   CHANNEL_ID = "C0CPP4PGY8J".freeze # #rival
   API_URL = "https://slack.com/api/".freeze
@@ -34,6 +34,29 @@ module Slack
 
     body.dig("user", "profile", "display_name").to_s.strip.first(DISPLAY_NAME_MAX).presence
   end
+
+  # Posts a message; its timestamp (Slack's ID for it). Links and images in it
+  # aren't expanded into previews. Raises RateLimited or Error.
+  def post(text:, blocks: nil, channel: CHANNEL_ID)
+    params = { channel:, text:, unfurl_links: false, unfurl_media: false }
+    params[:blocks] = blocks.to_json if blocks
+    body = call("chat.postMessage", **params)
+    raise Error, body["error"].to_s unless body["ok"]
+
+    body["ts"]
+  end
+
+  # Text for a message with Slack's control characters escaped, so what people
+  # typed (a project name, say) can't ping the channel or fake a mention.
+  def escape(text) = text.to_s.gsub("&", "&amp;").gsub("<", "&lt;").gsub(">", "&gt;")
+
+  # A link in a message. The address is escaped too, so it can't end the link early.
+  def link(url, label)
+    url = url.to_s.gsub("|", "%7C").gsub("<", "%3C").gsub(">", "%3E").gsub("&", "&amp;")
+    "<#{url}|#{escape(label)}>"
+  end
+
+  def mention(slack_id) = "<@#{slack_id}>"
 
   # One Web API method; its parsed answer, `ok` or not, so callers can read
   # the errors they expect.

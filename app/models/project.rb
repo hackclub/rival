@@ -19,6 +19,8 @@ class Project < ApplicationRecord
     # people need to see all of theirs.
     attachable.variant :card, resize_to_limit: [ 800, 450 ], format: :webp
     attachable.variant :hero, resize_to_limit: [ 1600, 1600 ], format: :webp
+    # For ship alerts in Slack, which can't show WebP (Shoutout::Message).
+    attachable.variant :slack, resize_to_limit: [ 1200, 675 ], format: :png
   end
 
   normalizes :name, with: ->(value) { value.squish }

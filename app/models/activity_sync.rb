@@ -43,10 +43,12 @@ class ActivitySync
       row.save! if row.changed?
     end
 
+    days_before = @user.streak_days
     longest = [ @user.longest_streak_days, streak.longest ].max
-    if @user.streak_days != streak.days || @user.longest_streak_days != longest
+    if days_before != streak.days || @user.longest_streak_days != longest
       @user.update_columns(streak_days: streak.days, longest_streak_days: longest)
     end
+    Shoutout.promotion!(@user, streak, days_before:) if streak.days > days_before
     streak
   end
 

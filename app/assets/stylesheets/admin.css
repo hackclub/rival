@@ -130,6 +130,15 @@
 
 .admin-user__promote { margin: 0; }
 
+.admin-user__shoutouts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.admin-user__mute { margin: 0; }
+
 .admin-details { margin: 0; }
 
 .admin-details__row {

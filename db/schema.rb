@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_113012) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -152,6 +152,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_113012) do
     t.integer "cost_cents"
     t.index ["available", "category", "price"], name: "index_shop_items_on_available_and_category_and_price"
     t.check_constraint "price > 0", name: "shop_items_price_positive"
+  end
+
+  create_table "shoutouts", force: :cascade do |t|
+    t.string "kind", null: false
+    t.string "key", null: false
+    t.bigint "user_id"
+    t.jsonb "payload", default: {}, null: false
+    t.string "state", default: "queued", null: false
+    t.datetime "post_after", null: false
+    t.datetime "posted_at"
+    t.integer "variant"
+    t.string "slack_ts"
+    t.string "error"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["kind", "key"], name: "index_shoutouts_on_kind_and_key", unique: true
+    t.index ["posted_at"], name: "index_shoutouts_on_posted_at"
+    t.index ["state", "post_after"], name: "index_shoutouts_on_state_and_post_after"
+    t.index ["user_id"], name: "index_shoutouts_on_user_id"
   end
 
   create_table "solid_queue_batch_executions", force: :cascade do |t|
@@ -345,6 +364,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_113012) do
     t.text "address"
     t.datetime "slack_channel_joined_at"
     t.string "slack_display_name"
+    t.boolean "slack_muted", default: false, null: false
     t.index ["email"], name: "index_users_on_email"
     t.index ["goal_shop_item_id"], name: "index_users_on_goal_shop_item_id"
     t.index ["granted_roles"], name: "index_users_on_granted_roles", using: :gin
@@ -367,6 +387,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_113012) do
   add_foreign_key "projects", "users"
   add_foreign_key "ships", "projects", on_delete: :nullify
   add_foreign_key "ships", "users"
+  add_foreign_key "shoutouts", "users"
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

@@ -22,6 +22,7 @@ class User < ApplicationRecord
   has_many :daily_activities, dependent: :delete_all
   has_many :lock_ins, dependent: :delete_all
   has_many :standings_awards, dependent: :destroy
+  has_many :shoutouts, dependent: :delete_all
   # The prize they're saving for (see Goal).
   belongs_to :goal_shop_item, class_name: "ShopItem", optional: true
 
@@ -42,6 +43,7 @@ class User < ApplicationRecord
 
   # Everyone shows up in the standings, except accounts Hackatime flags red.
   scope :rankable, -> { where("hackatime_trust_level IS DISTINCT FROM 'red'") }
+  def rankable? = hackatime_trust_level != "red"
   scope :admins, -> { where("granted_roles @> ARRAY[?]::varchar[]", "admin") }
 
   # Finds or creates the user for verified ID token claims and records the

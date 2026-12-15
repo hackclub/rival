@@ -125,6 +125,20 @@
           </p>
         <% end %>
         <p class="standings-prizes__note">Everyone on Rival is ranked, by nickname. Streak bonus hours count.</p>
+        <%# A quiet opt-out from Mr. P's @mentions in #rival (SlackMutesController). %>
+        <% if current_user.slack_id.present? %>
+          <div class="standings-prizes__note standings-slack" id="slack-mentions">
+            <% if current_user.slack_muted? %>
+              Mr. P won't mention you in Slack.
+              <%= button_to "Turn mentions back on", slack_mute_path, method: :patch, params: { muted: false },
+                    class: "standings-slack__toggle", form_class: "standings-slack__form" %>
+            <% else %>
+              Mr. P cheers on streaks, ships and podiums in #rival.
+              <%= button_to "Don't mention me", slack_mute_path, method: :patch, params: { muted: true },
+                    class: "standings-slack__toggle", form_class: "standings-slack__form" %>
+            <% end %>
+          </div>
+        <% end %>
       </section>
     </aside>
   </div>

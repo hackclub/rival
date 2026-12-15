@@ -29,6 +29,8 @@ Rails.application.routes.draw do
   resource :goal, only: %i[ update destroy ]
   resource :lock_in, only: :create
   resource :time_zone, only: :update
+  # Mr. P not @mentioning (or DMing) them in Slack, from a quiet line on Standings.
+  resource :slack_mute, only: :update
   resources :orders, only: :create do
     patch :cancel, on: :member
   end
@@ -44,11 +46,13 @@ Rails.application.routes.draw do
     root "dashboard#index"
     resources :users, only: %i[ index show ] do
       post :promote, on: :member
+      patch :mute_shoutouts, on: :member # on or off, for anyone who'd rather not be named in #rival
       resources :pawn_transactions, only: :create # adding or taking away pawns
     end
     resources :shop_items, except: :show
     resources :projects, only: %i[ index show ]
     resources :ships, only: :index
+    resources :shoutouts, only: :index
     resource :stats, only: :show
     resources :orders, only: :index do
       member do

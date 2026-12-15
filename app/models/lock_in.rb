@@ -28,12 +28,13 @@ class LockIn < ApplicationRecord
 
   def self.current_for(user) = find_by(user:, week_start: Standings.current_week_start)
 
-  # Locks in this week for `user`.
+  # Locks in this week for `user`, and tells #rival (Shoutout).
   def self.lock!(user:, project_id:, target_hours:)
     project = user.projects.find_by(id: project_id)
     target_hours = target_hours.to_i
     create!(user:, project:, target_hours:, bonus_pawns: TIERS.fetch(target_hours, 0),
             week_start: Standings.current_week_start, locked_on: user.today)
+      .tap { Shoutout.lock_in!(it) }
   end
 
   # Settles every week that's been over for Standings::AWARD_AFTER (late

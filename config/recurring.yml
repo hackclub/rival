@@ -11,6 +11,10 @@ production:
   settle_lock_ins:
     class: SettleLockInsJob
     schedule: "0 3 * * * UTC"
+  # Cheap when there's nothing to post: a query or two.
+  post_shoutouts:
+    class: PostShoutoutsJob
+    schedule: every 2 minutes
   clear_solid_queue_finished_jobs:
     command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
     schedule: every hour at minute 12

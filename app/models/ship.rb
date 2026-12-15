@@ -27,14 +27,15 @@ class Ship < ApplicationRecord
 
   # Ships a project that's ready, with its time asked of Hackatime right now.
   # A project ships once, and a Hackatime project counts for one ship ever.
-  # Raises NotShippable, or Hackatime::Error if Hackatime can't say.
+  # Raises NotShippable, or Hackatime::Error if Hackatime can't say. Tells
+  # #rival once it's shipped (Shoutout).
   def self.ship!(project)
     user = project.user
     tracked = Hackatime.projects(user, refresh: true).index_by(&:name)
 
     # The user's row is locked, so two of their projects can't ship the same
     # Hackatime project at once, and pressing Ship twice can't ship twice.
-    user.with_lock do
+    ship = user.with_lock do
       project.lock!
       raise NotShippable, "#{project.name} is already shipped." if project.ships.exists?
 
@@ -56,6 +57,8 @@ class Ship < ApplicationRecord
       ship.claim_streak_bonus!
       ship
     end
+    Shoutout.ship!(ship)
+    ship
   end
 
   # The streak bonus from finished days no earlier ship has claimed: each

@@ -63,6 +63,14 @@
       <dt>Roles</dt>
       <dd><%= render "admin/users/roles", user: @user %></dd>
     </div>
+    <div class="admin-details__row">
+      <dt>Named in #rival</dt>
+      <dd class="admin-user__shoutouts">
+        <span class="flag flag--<%= @user.slack_muted? ? "no" : "yes" %>"><%= @user.slack_muted? ? "Muted" : "Yes" %></span>
+        <%= button_to (@user.slack_muted? ? "Unmute" : "Mute"), mute_shoutouts_admin_user_path(@user),
+              method: :patch, params: { muted: !@user.slack_muted? }, class: "btn btn--sm", form_class: "admin-user__mute" %>
+      </dd>
+    </div>
   </dl>
 </div>
 

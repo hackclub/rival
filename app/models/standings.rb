@@ -52,12 +52,13 @@ class Standings
     entries[entry.rank - 2] if entry && entry.rank > 1
   end
 
-  # Pays a finished week's top 3, once (one row per place). Returns the awards.
+  # Pays a finished week's top 3, once (one row per place), and announces the
+  # podium in #rival (Shoutout, also once). Returns the awards.
   def self.award!(week_start)
     standings = new(week_start)
     raise ArgumentError, "That week isn't over yet" if standings.ends_at > Time.current
 
-    standings.podium.zip(PRIZES).filter_map do |entry, pawns|
+    awards = standings.podium.zip(PRIZES).filter_map do |entry, pawns|
       next if entry.seconds < PRIZE_MIN_SECONDS
       next if StandingsAward.exists?(week_start:, place: entry.rank)
 
@@ -70,6 +71,8 @@ class Standings
     rescue ActiveRecord::RecordNotUnique
       nil # paid by someone else just now
     end
+    Shoutout.podium!(standings)
+    awards
   end
 
   # Last week's prizes, if they're due and nobody has paid them yet.

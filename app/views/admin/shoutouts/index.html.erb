@@ -1,0 +1,60 @@
+<% content_for :title, "Shoutouts · Admin · Rival" %>
+
+<nav class="admin-crumbs" aria-label="Breadcrumb">
+  <%= link_to "Admin", admin_root_path %> <span aria-hidden="true">/</span> <span aria-current="page">Shoutouts</span>
+</nav>
+<h1 class="dashboard__title">Shoutouts.</h1>
+<p class="admin-muted">
+  Posts in #rival by Mr. P. <%= pluralize(@queued_count, "shoutout") %> waiting, <%= @posted_today %> of
+  <%= Shoutout::DAILY_LIMIT %> posted in the last 24 hours, at least <%= Shoutout::MIN_GAP.inspect %> apart.
+  Newest first.
+</p>
+
+<div class="admin-card">
+  <% if @shoutouts.any? %>
+    <div class="admin-table__scroll">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th scope="col">ID</th>
+            <th scope="col">Kind</th>
+            <th scope="col">About</th>
+            <th scope="col">State</th>
+            <th scope="col">Happened</th>
+            <th scope="col">Posted</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @shoutouts.each do |shoutout| %>
+            <tr>
+              <td class="admin-table__id"><%= shoutout.id %></td>
+              <td><%= shoutout.kind.humanize %></td>
+              <td>
+                <% if shoutout.user %>
+                  <%= link_to shoutout.user.name || "User ##{shoutout.user_id}", admin_user_path(shoutout.user), class: "admin-table__link admin-table__link--quiet" %>
+                <% else %>
+                  Week of <%= Date.iso8601(shoutout.key).to_fs(:long) %>
+                <% end %>
+              </td>
+              <td>
+                <span class="flag flag--<%= shoutout.state == "posted" ? "yes" : "no" %>"><%= shoutout.state.humanize %></span>
+                <% if shoutout.error %><span class="admin-muted"><%= shoutout.error %></span><% end %>
+              </td>
+              <td><%= time_tag shoutout.created_at, shoutout.created_at.to_fs(:short) %></td>
+              <td>
+                <% if shoutout.posted_at %>
+                  <%= time_tag shoutout.posted_at, shoutout.posted_at.to_fs(:short) %>
+                <% else %>
+                  <span class="admin-muted">—</span>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <p class="admin-muted">Nothing yet. Promotions, lock-ins, ships and the weekly podium will show up here.</p>
+  <% end %>
+</div>
+<%= render "admin/pager", path: ->(page) { admin_shoutouts_path(page: page) } %>

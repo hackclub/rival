@@ -1,6 +1,8 @@
 # Rival's dates: Hackatime time counts from the first day (Hackatime::START_DATE)
 # to the last, inclusive.
 module Program
+  # Where Rival lives, for links that leave the site (like posts in Slack).
+  URL = "https://rival.hackclub.com".freeze
   DATES = (Hackatime::START_DATE..Date.new(2027, 2, 1)).freeze
   # Day 1 on the stats page only. Everything else counts from DATES.begin.
   STATS_DAY_ONE = Date.new(2026, 12, 14)

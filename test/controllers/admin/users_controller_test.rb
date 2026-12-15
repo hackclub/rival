@@ -95,6 +95,38 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action='#{promote_admin_user_path(users(:fiona))}']", count: 0
   end
 
+  test "muting someone keeps them out of #rival, and only admins can" do
+    fiona = users(:fiona)
+    sign_in_as sub: fiona.hca_id
+    patch mute_shoutouts_admin_user_path(fiona), params: { muted: true }
+    assert_response :not_found
+    assert_not fiona.reload.slack_muted?
+
+    sign_in_as sub: users(:boss).hca_id
+    get admin_user_path(fiona)
+    assert_select "button", text: "Mute"
+
+    patch mute_shoutouts_admin_user_path(fiona), params: { muted: true }
+    assert_redirected_to admin_user_path(fiona)
+    assert fiona.reload.slack_muted?
+
+    patch mute_shoutouts_admin_user_path(fiona), params: { muted: false }
+    assert_not fiona.reload.slack_muted?
+  end
+
+  test "the shoutouts page lists what's waiting and what went out" do
+    fiona = users(:fiona)
+    Shoutout.create!(kind: "lock_in", key: "1", user: fiona, post_after: Time.current)
+    Shoutout.create!(kind: "podium", key: "2026-12-07", post_after: Time.current, state: "posted", posted_at: Time.current)
+    sign_in_as sub: users(:boss).hca_id
+
+    get admin_shoutouts_path
+    assert_response :success
+    assert_select "td", text: "Lock in"
+    assert_select "td", text: /Week of December 7, 2026/
+    assert_select ".flag", text: "Posted"
+  end
+
   test "an unknown user is a 404" do
     sign_in_as sub: users(:boss).hca_id
 
@@ -104,7 +136,7 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
 
   private
 
-  def admin_pages = [ admin_root_path, admin_stats_path, admin_users_path, admin_user_path(users(:fiona)) ]
+  def admin_pages = [ admin_root_path, admin_stats_path, admin_users_path, admin_user_path(users(:fiona)), admin_shoutouts_path ]
 
   # Defines `name` on `mod` for the block (shadowing an inherited one).
   def stub_const(mod, name, value)
