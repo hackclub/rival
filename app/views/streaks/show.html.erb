@@ -28,7 +28,7 @@
           <% end %>
         </h2>
         <% if @setup_projects %>
-          <%= render "streaks/setup", projects: @setup_projects %>
+          <%= render "streaks/setup", projects: @setup_projects, tracked: @tracked %>
         <% else %>
           <p class="streak-strip__headline">
             <% if promotion %>
