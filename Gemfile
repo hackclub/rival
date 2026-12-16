@@ -73,3 +73,5 @@ end
 gem "dotenv-rails", "~> 3.2", groups: [ :development, :test ]
 
 gem "jwt", "~> 3.3"
+
+gem "blazer", "~> 3.5"

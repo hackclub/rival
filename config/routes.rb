@@ -42,6 +42,10 @@ Rails.application.routes.draw do
   # The Hackatime project picker in a project's popup (a lazy Turbo frame).
   get "hackatime/projects" => "hackatime_projects#index", as: :hackatime_projects
 
+  # SQL queries and dashboards for admins (Blazer). Hidden from everyone else.
+  admin_only = ->(request) { User.find_by(id: request.session[:user_id])&.admin? }
+  constraints(admin_only) { mount Blazer::Engine, at: "admin/blazer" }
+
   namespace :admin do
     root "dashboard#index"
     resources :users, only: %i[ index show ] do

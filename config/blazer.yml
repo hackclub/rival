@@ -1,0 +1,24 @@
+# Blazer: SQL queries and dashboards for admins at /admin/blazer. Admin-only
+# (require_admin, plus a route constraint in config/routes.rb), read-only, with
+# a time limit, and a guard on sensitive columns (config/initializers/blazer.rb).
+data_sources:
+  main:
+    # Optional: a separate, read-only Postgres login for Blazer's queries. Blank
+    # uses the app's own database (still read-only, via the transaction). Blazer's
+    # saved queries and audit log stay in the app's database either way.
+    url: <%= ENV["BLAZER_DATABASE_URL"] %>
+
+    # Seconds a query may run before it's stopped.
+    timeout: 15
+
+    linked_columns:
+      user_id: "/admin/users/{value}"
+
+# Admin-only; anyone else gets a 404, like the other admin pages.
+before_action_method: require_admin
+
+# Who ran which query, in blazer_audits.
+audit: true
+user_class: User
+user_method: current_user
+user_name: name
