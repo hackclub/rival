@@ -28,6 +28,8 @@
          "Nickname" => @user.nickname,
          "Slack ID" => @user.slack_id,
          "Slack display name" => @user.slack_display_name,
+         "Phone" => @user.phone_number,
+         "Birthday" => @user.birthday&.to_fs(:long),
          "Verification" => @user.verification_status&.humanize,
          "YSWS eligible" => @user.ysws_eligible,
          "Joined" => @user.created_at,

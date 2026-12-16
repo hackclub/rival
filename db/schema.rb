@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_16_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -365,6 +365,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
     t.datetime "slack_channel_joined_at"
     t.string "slack_display_name"
     t.boolean "slack_muted", default: false, null: false
+    t.text "phone_number"
+    t.text "birthdate"
     t.index ["email"], name: "index_users_on_email"
     t.index ["goal_shop_item_id"], name: "index_users_on_goal_shop_item_id"
     t.index ["granted_roles"], name: "index_users_on_granted_roles", using: :gin

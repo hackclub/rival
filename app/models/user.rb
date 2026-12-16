@@ -36,6 +36,11 @@ class User < ApplicationRecord
   serialize :address, coder: JSON
   encrypts :address
 
+  # Also for shipping: their phone number and birthday, encrypted at rest.
+  # The birthday is kept as YYYY-MM-DD text (see birthday).
+  encrypts :phone_number, :birthdate
+  PHONE_MAX = 32
+
   validates :hca_id, presence: true, uniqueness: true
   validate :granted_roles_are_known
   validate :time_zone_is_known
@@ -55,6 +60,8 @@ class User < ApplicationRecord
       user = find_or_initialize_by(hca_id: claims.fetch("sub"))
       user.assign_attributes(claims.slice(*CLAIM_ATTRIBUTES.keys).compact.transform_keys(CLAIM_ATTRIBUTES))
       user.address = address_from(claims["address"]) || user.address
+      user.phone_number = phone_from(claims["phone_number"]) || user.phone_number
+      user.birthdate = birthdate_from(claims["birthdate"]) || user.birthdate
       user.granted_roles |= [ "admin" ] if bootstrap_admin?(user.hca_id)
       user.last_signed_in_at = Time.current
       user.save!
@@ -76,6 +83,20 @@ class User < ApplicationRecord
   rescue JSON::ParserError
     nil
   end
+
+  # The phone number claim as we keep it, or nil if it's absent or blank (so a
+  # later sign in without it never wipes one we have).
+  def self.phone_from(claim) = claim.to_s.strip.first(PHONE_MAX).presence
+
+  # The birthdate claim as YYYY-MM-DD, or nil if it's missing or not a real date.
+  def self.birthdate_from(claim)
+    Date.iso8601(claim.to_s.strip).iso8601
+  rescue Date::Error
+    nil
+  end
+
+  # Their birthday, or nil without one.
+  def birthday = birthdate.present? ? Date.iso8601(birthdate) : nil
 
   # Signed in with a Slack ID but not added to #rival yet (JoinSlackChannelJob).
   def needs_slack_channel? = slack_id.present? && slack_channel_joined_at.nil?

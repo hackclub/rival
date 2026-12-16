@@ -83,4 +83,22 @@ class UserTest < ActiveSupport::TestCase
     assert_not User.new.valid?
     assert_raises(ActiveRecord::RecordInvalid) { User.create!(hca_id: "ident!fiona") }
   end
+
+  test "sign in stores the phone and birthday, encrypted, and keeps them when a later sign in has none" do
+    user = User.sign_in_from_claims!("sub" => "ident!contact", "phone_number" => " +1 555 0100 ", "birthdate" => "2009-03-04")
+    assert_equal "+1 555 0100", user.reload.phone_number
+    assert_equal Date.new(2009, 3, 4), user.birthday
+    raw = User.connection.select_one("SELECT phone_number, birthdate FROM users WHERE id = #{user.id}")
+    assert_no_match(/555|2009/, raw.values.join)
+
+    User.sign_in_from_claims!("sub" => "ident!contact", "phone_number" => "", "birthdate" => nil)
+    assert_equal [ "+1 555 0100", Date.new(2009, 3, 4) ], [ user.reload.phone_number, user.birthday ]
+  end
+
+  test "a birthdate that isn't a real date, or a huge phone number, is cleaned up" do
+    user = User.sign_in_from_claims!("sub" => "ident!junk", "phone_number" => "9" * 100, "birthdate" => "not-a-date")
+    assert_equal User::PHONE_MAX, user.phone_number.size
+    assert_nil user.birthday
+    assert_nil User.birthdate_from("2009-02-30")
+  end
 end

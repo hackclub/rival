@@ -198,4 +198,11 @@ class AuthControllerTest < ActionDispatch::IntegrationTest
     @stubs << [ mod, name, mod.method(name) ]
     mod.define_singleton_method(name) { |*args| impl.call(*args) }
   end
+
+  test "sign in asks for the phone and birthdate too" do
+    ENV["HACKCLUB_CLIENT_ID"] ||= "test-client"
+    scopes = Rack::Utils.parse_query(URI.parse(HackClubAuth.authorize_url(state: "s")).query)["scope"].split
+    assert_includes scopes, "phone"
+    assert_includes scopes, "birthdate"
+  end
 end
