@@ -30,7 +30,7 @@
       Sound
     </button>
 
-    <%= button_to logout_path, method: :delete, class: "btn btn--sm side-nav__leave", form_class: "side-nav__leave-form" do %>
+    <%= button_to logout_path, method: :delete, class: "btn btn--sm side-nav__leave", form_class: "side-nav__leave-form", form: { data: { posthog_reset: true } } do %>
       Leave <span class="btn__icon btn__icon--nudge" aria-hidden="true">→</span>
     <% end %>
   </div>

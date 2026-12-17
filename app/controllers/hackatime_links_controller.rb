@@ -30,6 +30,7 @@ class HackatimeLinksController < DashboardController
     if current_user.update(hackatime_uid: identity.uid, hackatime_access_token: token,
                            hackatime_trust_level: identity.trust_level, hackatime_linked_at: Time.current)
       Hackatime.forget(current_user)
+      Analytics.track(current_user, "hackatime_linked")
       redirect_to @return_to, notice: "Hackatime is linked. Your hours will count."
     else
       failure("That Hackatime account #{current_user.errors[:hackatime_uid].first}.")

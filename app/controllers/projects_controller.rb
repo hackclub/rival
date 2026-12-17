@@ -22,6 +22,7 @@ class ProjectsController < DashboardController
     @new_project = current_user.projects.new(new_project_params)
 
     if @new_project.save
+      Analytics.track(current_user, "project_created")
       # Not linked yet: next comes a popup that explains Hackatime and offers
       # to link it (never a straight redirect off to another site).
       return redirect_to projects_path(hackatime: @new_project.id) unless current_user.hackatime_linked?
@@ -49,6 +50,7 @@ class ProjectsController < DashboardController
     return redirect_to back, alert: "Finish the requirements before shipping." unless @form_project.ready_to_ship?
 
     Ship.ship!(@form_project)
+    Analytics.track(current_user, "project_shipped")
     redirect_to back, notice: "Shipped! #{@form_project.name} is in review."
   rescue Ship::NotShippable => e
     redirect_to back, alert: e.message
@@ -80,7 +82,10 @@ class ProjectsController < DashboardController
   # showing what's actually saved.
   def save_changes
     @form_project = current_user.projects.find(@project.id)
-    @form_project.update(project_params)
+    @form_project.update(project_params).tap do |saved|
+      before, after = @form_project.saved_change_to_hackatime_projects
+      Analytics.track(current_user, "hackatime_projects_picked") if saved && before.blank? && after.present?
+    end
   end
 
   def load_page

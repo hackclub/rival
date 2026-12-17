@@ -75,3 +75,7 @@ gem "dotenv-rails", "~> 3.2", groups: [ :development, :test ]
 gem "jwt", "~> 3.3"
 
 gem "blazer", "~> 3.5"
+
+# Product analytics, plus exception and job-failure reporting. Sends nothing unless POSTHOG_PROJECT_TOKEN is set.
+gem "posthog-ruby", "~> 3.48", require: "posthog"
+gem "posthog-rails", "~> 3.28"

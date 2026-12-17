@@ -4,7 +4,7 @@
     <%= render "layouts/head" %>
   </head>
 
-  <body>
+  <body data-posthog-user-id="<%= current_user&.posthog_distinct_id %>">
     <a class="skip-link" href="#main">Skip to content</a>
     <%= render "shared/site_header" %>
     <main id="main" tabindex="-1">

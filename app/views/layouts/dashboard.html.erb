@@ -5,7 +5,9 @@
   </head>
 
   <%# The signed-in area: side nav beside the page, no site header or footer. %>
-  <body class="dashboard" data-controller="click-burst typing-sound time-zone"
+  <%# Admin pages list everyone's personal details: .ph-no-capture keeps them out of PostHog's recordings. %>
+  <body class="dashboard<%= " ph-no-capture" if controller_path.start_with?("admin/") %>"
+        data-posthog-user-id="<%= current_user.posthog_distinct_id %>" data-controller="click-burst typing-sound time-zone"
         data-time-zone-url-value="<%= time_zone_path %>" data-time-zone-known-value="<%= current_user.time_zone.present? %>">
     <a class="skip-link" href="#main">Skip to content</a>
     <%= render "shared/side_nav" %>

@@ -49,6 +49,9 @@ class User < ApplicationRecord
   # Everyone shows up in the standings, except accounts Hackatime flags red.
   scope :rankable, -> { where("hackatime_trust_level IS DISTINCT FROM 'red'") }
   def rankable? = hackatime_trust_level != "red"
+
+  # The only identity PostHog ever sees: the id, never a name or email.
+  def posthog_distinct_id = id.to_s
   scope :admins, -> { where("granted_roles @> ARRAY[?]::varchar[]", "admin") }
 
   # Finds or creates the user for verified ID token claims and records the
