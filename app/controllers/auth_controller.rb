@@ -23,9 +23,10 @@ class AuthController < ApplicationController
 
     user = User.sign_in_from_claims!(HackClubAuth.sign_in(params[:code].to_s))
 
+    campaign = session[:campaign] # read before reset_session clears it
     reset_session # New session on sign in, against session fixation.
     session[:user_id] = user.id
-    Analytics.track(user, user.previously_new_record? ? "signed_up" : "signed_in")
+    Analytics.track(user, user.previously_new_record? ? "signed_up" : "signed_in", campaign || {})
     JoinSlackChannelJob.perform_later(user.id) if user.needs_slack_channel?
     SyncSlackDisplayNameJob.perform_later(user.id) if user.slack_id.present?
     redirect_to projects_path
