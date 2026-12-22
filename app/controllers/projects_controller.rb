@@ -47,7 +47,8 @@ class ProjectsController < DashboardController
     return render_page_with_errors unless save_changes
 
     back = projects_path(project: @form_project.id)
-    return redirect_to back, alert: "Finish the requirements before shipping." unless @form_project.ready_to_ship?
+    todo = @form_project.ship_requirements.reject(&:met).map(&:todo)
+    return redirect_to back, alert: "Finish the requirements before shipping: #{todo.to_sentence}." if todo.any?
 
     Ship.ship!(@form_project)
     Analytics.track(current_user, "project_shipped")

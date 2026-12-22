@@ -32,6 +32,21 @@ class UserTest < ActiveSupport::TestCase
     assert user.ysws_eligible
   end
 
+  test "ysws_ineligible? is true only when Hack Club Auth has ruled them out" do
+    cases = {
+      [ "ineligible", false ] => true,   # verification said no
+      [ "verified", false ] => true,     # verified, but not eligible (over 18)
+      [ "verified", true ] => false,
+      [ "pending", false ] => false,     # not decided yet: nothing's known
+      [ "needs_submission", false ] => false,
+      [ nil, false ] => false            # no claim stored: not ineligible
+    }
+    cases.each do |(status, eligible), expected|
+      assert_equal expected, User.new(verification_status: status, ysws_eligible: eligible).ysws_ineligible?,
+                   "#{status.inspect} / eligible #{eligible}"
+    end
+  end
+
   test "sign in stores the address claim, encrypted, and keeps it when a later sign in has none" do
     claim = { "street_address" => " 15 Falls Road\nFlat 2 ", "locality" => "Shelburne", "region" => "VT",
               "postal_code" => "05482", "country" => "US", "bogus" => "x", "region2" => "" }

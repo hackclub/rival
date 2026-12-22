@@ -6,6 +6,10 @@ class Ship < ApplicationRecord
   # Why a ready project still couldn't ship; the message is for the person.
   class NotShippable < StandardError; end
 
+  # Hack Club Auth says they're not eligible for YSWS programs (User#ysws_ineligible?).
+  INELIGIBLE = "You're not eligible for this program. If you think that's a mistake, ask in #rival."
+  INELIGIBLE_TODO = "you're not eligible, ask in #rival if you think that's a mistake"
+
   belongs_to :user
   belongs_to :project, optional: true
   has_many :daily_activities, dependent: :nullify # the days whose streak bonus it carries
@@ -31,6 +35,8 @@ class Ship < ApplicationRecord
   # #rival once it's shipped (Shoutout).
   def self.ship!(project)
     user = project.user
+    raise NotShippable, INELIGIBLE if user.ysws_ineligible?
+
     tracked = Hackatime.projects(user, refresh: true).index_by(&:name)
 
     # The user's row is locked, so two of their projects can't ship the same

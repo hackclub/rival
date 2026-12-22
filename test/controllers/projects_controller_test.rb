@@ -366,6 +366,26 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select "dialog[aria-labelledby=ship_#{id}_title]", count: 0
   end
 
+  test "someone Hack Club Auth has ruled out of YSWS can't ship, even by posting to the ship path" do
+    sign_in_as sub: users(:fiona).hca_id
+    project = ready_project
+    users(:fiona).update_columns(verification_status: "verified", ysws_eligible: false)
+
+    get projects_path
+    assert_select "dialog[aria-labelledby=ship_project_#{project.id}_title]", count: 0
+    assert_select "[data-reveal-target=extra][hidden]", text: /you.re not eligible, so ask in #rival/
+
+    stub_hackatime_projects([ [ "knight-rider", 7_200 ] ]) do |calls|
+      assert_no_difference -> { Ship.count } do
+        patch ship_project_path(project), params: { project: { name: "Knight Rider" } }
+      end
+      assert_empty calls, "doesn't ask Hackatime"
+    end
+    assert_redirected_to projects_path(project: project.id)
+    follow_redirect!
+    assert_select "dialog [role=alert]", text: /Finish the requirements before shipping: you're not eligible, so ask in #rival/
+  end
+
   test "a project can't be shipped twice while it's in review" do
     sign_in_as sub: users(:fiona).hca_id
     project = ready_project

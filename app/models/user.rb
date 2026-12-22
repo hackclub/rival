@@ -50,6 +50,14 @@ class User < ApplicationRecord
   scope :rankable, -> { where("hackatime_trust_level IS DISTINCT FROM 'red'") }
   def rankable? = hackatime_trust_level != "red"
 
+  # Hack Club Auth has ruled them out of YSWS programs (usually because they're
+  # over 18): verification said "ineligible", or they're verified but not
+  # eligible. Not yet verified isn't ineligible: nothing's known. As of their
+  # last sign in. (The same rule as hackclub/forge.)
+  def ysws_ineligible?
+    verification_status == "ineligible" || (verification_status == "verified" && !ysws_eligible)
+  end
+
   # The only identity PostHog ever sees: the id, never a name or email.
   def posthog_distinct_id = id.to_s
   scope :admins, -> { where("granted_roles @> ARRAY[?]::varchar[]", "admin") }

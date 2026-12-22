@@ -62,7 +62,8 @@ class Project < ApplicationRecord
       ShipRequirement.new(:cover_image, "Cover image", cover_image.attached?, "add a cover image"),
       ShipRequirement.new(:demo_url, "Demo link", demo_url.present?, "add a demo link"),
       ShipRequirement.new(:hackatime, "Hackatime projects", hackatime_linked? && hackatime_projects.any?,
-                          hackatime_linked? ? "pick its Hackatime projects" : "link Hackatime and pick its projects")
+                          hackatime_linked? ? "pick its Hackatime projects" : "link Hackatime and pick its projects"),
+      ShipRequirement.new(:eligible, "YSWS eligibility", !user.ysws_ineligible?, Ship::INELIGIBLE_TODO)
     ]
   end
 
