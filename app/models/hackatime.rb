@@ -102,7 +102,8 @@ module Hackatime
 
     Rails.cache.fetch([ "hackatime/projects", user.hackatime_uid, START_DATE ], expires_in: 5.minutes, force: refresh) do
       token = user.hackatime_access_token
-      started_before = tracked_projects(token, end_date: START_DATE.iso8601).to_set(&:name)
+      # Only time before the start counts against a project: Hackatime also lists names with 0 seconds there.
+      started_before = tracked_projects(token, end_date: START_DATE.iso8601).select { it.seconds.positive? }.to_set(&:name)
       tracked_projects(token).reject { started_before.include?(it.name) || it.seconds <= 0 }
     end
   rescue Expired

@@ -21,6 +21,23 @@ class HackatimeTest < ActiveSupport::TestCase
     Hackatime.define_singleton_method(:tracked_projects, original)
   end
 
+  test "a project listed with no time before the start date still counts" do
+    user = users(:fiona)
+    link_hackatime!(user)
+    answers = {
+      {} => [ %w[ fresh 4667 ] ],
+      { end_date: Hackatime::START_DATE.iso8601 } => [ %w[ fresh 0 ] ]
+    }
+    original = Hackatime.method(:tracked_projects)
+    Hackatime.define_singleton_method(:tracked_projects) do |token, **filters|
+      answers.fetch(filters).map { |name, seconds| Hackatime::TrackedProject.new(name:, seconds: seconds.to_i) }
+    end
+
+    assert_equal [ Hackatime::TrackedProject.new(name: "fresh", seconds: 4667) ], Hackatime.projects(user, refresh: true)
+  ensure
+    Hackatime.define_singleton_method(:tracked_projects, original)
+  end
+
   test "a revoked token unlinks the user" do
     user = users(:fiona)
     link_hackatime!(user)
