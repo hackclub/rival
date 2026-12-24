@@ -80,7 +80,7 @@ class Admin::ShipsControllerTest < ActionDispatch::IntegrationTest
     patch reject_admin_ship_path(@ship), params: { note: "  " }
     assert_redirected_to admin_ship_path(@ship)
     follow_redirect!
-    assert_match(/Say why/, flash[:alert])
+    assert_match(/Say why in the note/, flash[:alert])
     assert @ship.reload.pending?
   end
 
@@ -151,7 +151,93 @@ class Admin::ShipsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{admin_reviews_path}']"
   end
 
+  test "opening a pending ship asks Hackatime again only once the answer is old" do
+    link_hackatime!(users(:fiona))
+    sign_in_as sub: @reviewer.hca_id
+    stub_trust("yellow") do |calls|
+      get admin_ship_path(@ship)
+      assert_select "turbo-frame#ship_trust[src='#{trust_admin_ship_path(@ship)}']"
+      assert_empty calls, "the page itself never waits on Hackatime"
+
+      2.times { get trust_admin_ship_path(@ship) }
+      assert_select ".trust--yellow", text: "Yellow"
+      assert_equal 1, calls.size
+      travel(2.days) { get trust_admin_ship_path(@ship) }
+      assert_equal 2, calls.size
+
+      @ship.reject!(@reviewer, note: "No.")
+      travel(5.days) { get trust_admin_ship_path(@ship) }
+      assert_equal 2, calls.size, "a decided ship isn't worth asking about"
+    end
+  end
+
+  test "when Hackatime won't say, the last level stands and nobody is unlinked" do
+    link_hackatime!(users(:fiona))
+    users(:fiona).update_columns(hackatime_trust_level: "red")
+    sign_in_as sub: @reviewer.hca_id
+
+    { Hackatime::Error => /didn.t answer/, Hackatime::Expired => /link it again/ }.each do |error, message|
+      stub_trust(error) { get trust_admin_ship_path(@ship) }
+      assert_response :success
+      assert_select ".trust--red"
+      assert_select "strong", text: message
+    end
+    assert users(:fiona).reload.hackatime_linked?
+    assert_nil users(:fiona).hackatime_trust_checked_at
+  end
+
+  test "only an admin gets to dismiss a red flag, and nobody sees their own" do
+    users(:fiona).update_columns(hackatime_trust_level: "red", hackatime_trust_checked_at: Time.current)
+    sign_in_as sub: @reviewer.hca_id
+    get trust_admin_ship_path(@ship)
+    assert_select ".flag--danger", text: "Red flag"
+    assert_select "form", count: 0
+    flag = @ship.flags.sole
+    patch dismiss_flag_admin_ship_path(@ship, flag), params: { reason: "Looks fine to me." }
+    assert @ship.held?
+
+    sign_in_as sub: users(:boss).hca_id
+    get trust_admin_ship_path(@ship)
+    assert_select "form[action='#{dismiss_flag_admin_ship_path(@ship, flag)}'][data-turbo-frame=_top]"
+    patch dismiss_flag_admin_ship_path(@ship, flag), params: { reason: "Checked their commits." }
+    assert_not @ship.held?
+    get trust_admin_ship_path(@ship)
+    assert_select ".admin-review__note", text: /Checked their commits/
+
+    users(:fiona).grant_role!(:reviewer)
+    sign_in_as sub: users(:fiona).hca_id
+    get admin_ship_path(@ship)
+    assert_select "#ship_trust", count: 0
+    assert_select ".flag--flag_dismissed", count: 0
+    get trust_admin_ship_path(@ship)
+    assert_response :not_found
+  end
+
+  test "a flag from another ship can't be dismissed through this one" do
+    other = ship!(projects(:boss_bot), user: users(:fiona))
+    users(:fiona).update_columns(hackatime_trust_level: "yellow")
+    other.sync_flags!
+
+    sign_in_as sub: @reviewer.hca_id
+    patch dismiss_flag_admin_ship_path(@ship, other.flags.sole), params: { reason: "Looks fine to me." }
+    assert_response :not_found
+    assert_not other.flags.sole.dismissed?
+  end
+
   private
+
+  # Answers Hackatime.trust_level with a level, or raises an error class.
+  def stub_trust(answer)
+    calls = []
+    original = Hackatime.method(:trust_level)
+    Hackatime.define_singleton_method(:trust_level) do |user|
+      calls << user.id
+      answer.is_a?(Class) ? raise(answer, "test") : answer
+    end
+    yield calls
+  ensure
+    Hackatime.define_singleton_method(:trust_level, original)
+  end
 
   def ship!(project, user: project.user, **attributes)
     Ship.create!(user:, project:, name: project.name, description: "d", repo_url: project.repo_url || "https://github.com/x/y",

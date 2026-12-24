@@ -10,6 +10,14 @@ module Hackatime
   TOKEN_URL = "#{SITE}/oauth/token".freeze
   ME_URL = "#{SITE}/api/v1/authenticated/me".freeze
   PROJECTS_URL = "#{SITE}/api/v1/authenticated/projects".freeze
+  ADMIN_USERS_URL = "#{SITE}/api/admin/v1/user/info_batch".freeze
+  # What each trust level means, for reviewers (never the person themselves).
+  TRUST_LABELS = {
+    "red" => "Hackatime doesn't trust their hours",
+    "yellow" => "Hackatime has doubts about their hours",
+    "blue" => "Hackatime hasn't scored them yet",
+    "green" => "Hackatime trusts their hours"
+  }.freeze
   # Only projects started on or after this day count (UTC).
   START_DATE = Date.new(2026, 12, 1)
   DEFAULT_REDIRECT_URI = "http://localhost:3000/hackatime/callback".freeze
@@ -89,6 +97,34 @@ module Hackatime
     raise Error, "Hackatime didn't say who the account is" if me["id"].blank?
 
     Identity.new(uid: me["id"].to_s, trust_level: me.dig("trust_factor", "trust_level").presence&.to_s)
+  rescue JSON::ParserError
+    raise Error, "Hackatime returned invalid JSON"
+  end
+
+  # How far Hackatime trusts them right now. Asked with the admin key if there
+  # is one (HACKATIME_ADMIN_API_KEY, only ever read with; it works even once
+  # their own link has stopped), otherwise with their own token. Raises Error
+  # rather than answer nil, so no answer never passes for a clean one.
+  def trust_level(user)
+    raise Expired, "They haven't linked Hackatime" if user.hackatime_uid.blank?
+
+    level = if (key = ENV["HACKATIME_ADMIN_API_KEY"].presence)
+      admin_trust_level(user.hackatime_uid, key)
+    else
+      raise Expired, "They haven't linked Hackatime" unless user.hackatime_linked?
+      identity(user.hackatime_access_token).trust_level
+    end
+    level or raise Error, "Hackatime didn't give a trust level"
+  end
+
+  def admin_trust_level(uid, key)
+    uri = URI(ADMIN_USERS_URL)
+    uri.query = URI.encode_www_form(ids: uid)
+    response = http(uri) { it.get(uri.request_uri, "Authorization" => "Bearer #{key}", "Accept" => "application/json") }
+    raise Error, "Hackatime's admin API answered HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
+
+    found = Array(JSON.parse(response.body)["users"]).find { it["id"].to_s == uid.to_s }
+    found && found["trust_level"].presence&.to_s
   rescue JSON::ParserError
     raise Error, "Hackatime returned invalid JSON"
   end

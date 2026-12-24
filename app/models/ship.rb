@@ -19,6 +19,7 @@ class Ship < ApplicationRecord
   belongs_to :project, optional: true
   has_many :daily_activities, dependent: :nullify # the days whose streak bonus it carries
   has_many :reviews, -> { order(:created_at, :id) }, class_name: "ShipReview", dependent: :delete_all
+  has_many :flags, class_name: "ShipFlag", dependent: :delete_all
 
   scope :pending, -> { where(status: "pending") }
   # Ships that still stand: they freeze their project and keep its Hackatime
@@ -77,6 +78,7 @@ class Ship < ApplicationRecord
         hackatime_projects: project.hackatime_projects,
         hackatime_seconds: project.hackatime_projects.sum { tracked.fetch(it).seconds })
       ship.claim_streak_bonus!
+      ship.sync_flags!
       [ ship, resubmission ]
     end
     Shoutout.ship!(ship) unless resubmission # #rival heard about it the first time
@@ -98,6 +100,34 @@ class Ship < ApplicationRecord
     review!(reviewer, "rejected", note:)
   end
 
+  # A red flag nobody's dismissed: it has to be looked into before the ship can
+  # go any further (sending it back or rejecting it is still fine).
+  def held? = flags.open.danger.exists?
+
+  # Brings the flags up to date with what we know now. A decided ship keeps
+  # the ones it had. Call it before relying on held?.
+  def sync_flags!
+    with_lock { ShipFlag.sync_trust!(self, user.hackatime_trust_level) if pending? }
+  end
+
+  # A reviewer says why a flag is fine for this ship. Red flags take an admin.
+  def dismiss_flag!(flag, reviewer, reason:)
+    reason = check_review!(reviewer, reason)
+    raise NotReviewable, "Say why in at least #{ShipFlag::DISMISS_REASON_MIN} characters." if reason.length < ShipFlag::DISMISS_REASON_MIN
+
+    with_lock do
+      raise NotReviewable, "This ship was already #{status_label}." unless pending?
+
+      flag = flags.find(flag.id) # as it is now: it may have turned red
+      raise NotReviewable, "That flag was already dismissed." if flag.dismissed?
+      raise NotReviewable, "Only admins can dismiss a red flag." if flag.danger? && !reviewer.admin?
+
+      flag.update!(dismissed_by: reviewer, dismissed_at: Time.current, dismiss_reason: reason)
+      reviews.create!(reviewer:, action: "flag_dismissed", note: "#{flag.title}: #{reason}")
+    end
+    self
+  end
+
   def reviewable_by?(user) = user&.can_review? && user_id != user.id
 
   # The streak bonus from finished days no earlier ship has claimed: each
@@ -116,11 +146,7 @@ class Ship < ApplicationRecord
   # Moves a pending ship to `status`, recording who decided and why. Locked
   # first, so two reviewers clicking at once can't both decide it.
   def review!(reviewer, status, note:)
-    note = note.to_s.strip
-    raise NotReviewable, "You can't review your own ship." if reviewer.id == user_id
-    raise NotReviewable, "Only reviewers can review ships." unless reviewer.can_review?
-    raise NotReviewable, "Say why, so they know what to do next." if note.blank?
-    raise NotReviewable, "Keep the note under #{REVIEW_NOTE_MAX_LENGTH} characters." if note.length > REVIEW_NOTE_MAX_LENGTH
+    note = check_review!(reviewer, note)
 
     with_lock do
       raise NotReviewable, "This ship was already #{status_label}." unless pending?
@@ -130,6 +156,16 @@ class Ship < ApplicationRecord
       yield if block_given?
     end
     self
+  end
+
+  # Whether they may review it with this note, which comes back tidied up.
+  def check_review!(reviewer, note)
+    note = note.to_s.strip
+    raise NotReviewable, "You can't review your own ship." if reviewer.id == user_id
+    raise NotReviewable, "Only reviewers can review ships." unless reviewer.can_review?
+    raise NotReviewable, "Say why in the note." if note.blank?
+    raise NotReviewable, "Keep the note under #{REVIEW_NOTE_MAX_LENGTH} characters." if note.length > REVIEW_NOTE_MAX_LENGTH
+    note
   end
 
   def status_label = status.humanize(capitalize: false)

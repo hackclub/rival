@@ -129,7 +129,66 @@ class ShipReviewTest < ActiveSupport::TestCase
     assert_nil Shoutout::Message.for(shoutout, variant: 0)
   end
 
+  test "red raises a flag that holds the ship until an admin says why it's fine" do
+    reviewer = User.create!(hca_id: "ident!rev", granted_roles: [ "reviewer" ])
+    flag = flag_for(@ship, "red")
+    assert @ship.held?
+    assert_raises(Ship::NotReviewable) { @ship.dismiss_flag!(flag, reviewer, reason: "Looks fine to me.") }
+    assert_raises(Ship::NotReviewable) { @ship.dismiss_flag!(flag, @reviewer, reason: "ok") }
+
+    @ship.dismiss_flag!(flag, @reviewer, reason: "Checked their commits.")
+    assert_not @ship.held?
+    assert @ship.pending?
+    assert_nil @ship.review_note, "the maker never sees why"
+    assert_equal [ "flag_dismissed" ], @ship.reviews.pluck(:action)
+    assert_match(/red\): Checked their commits/, @ship.reviews.first.note)
+    assert_raises(Ship::NotReviewable) { @ship.dismiss_flag!(flag, @reviewer, reason: "Checked again.") }
+
+    @ship.sync_flags!
+    assert_not @ship.held?, "it stays dismissed"
+  end
+
+  test "yellow warns without holding, a reviewer can dismiss it, and turning red raises it again" do
+    reviewer = User.create!(hca_id: "ident!rev", granted_roles: [ "reviewer" ])
+    flag = flag_for(@ship, "yellow")
+    assert_equal "warn", flag.severity
+    assert_not @ship.held?
+    @ship.dismiss_flag!(flag, reviewer, reason: "Old mistake, sorted.")
+
+    assert_equal "danger", flag_for(@ship, "red").severity
+    assert @ship.held?
+    assert_not flag.reload.dismissed?
+    assert_equal 1, @ship.flags.count
+  end
+
+  test "a flag that stops being true goes, and a decided ship keeps its flags" do
+    flag_for(@ship, "red")
+    assert_nil flag_for(@ship, "green")
+    assert_not @ship.held?
+
+    flag_for(@ship, "red")
+    @ship.reject!(@reviewer, note: "No.")
+    assert flag_for(@ship, "green")
+  end
+
+  test "nobody dismisses a flag on their own ship, and red doesn't stop a rejection" do
+    @reviewer.update_columns(hackatime_trust_level: "red")
+    own = ship_for(projects(:boss_bot))
+    own.sync_flags!
+    assert_raises(Ship::NotReviewable) { own.dismiss_flag!(own.flags.first, @reviewer, reason: "I'm great, honestly.") }
+
+    flag_for(@ship, "red")
+    @ship.reject!(@reviewer, note: "No.")
+    assert @ship.rejected?
+  end
+
   private
+
+  def flag_for(ship, level)
+    ship.user.update_columns(hackatime_trust_level: level)
+    ship.reload.sync_flags!
+    ship.flags.find_by(kind: "hackatime_trust")
+  end
 
   def ship_for(project, seconds: 5_400)
     Ship.create!(user: project.user, project:, name: project.name, description: project.description,

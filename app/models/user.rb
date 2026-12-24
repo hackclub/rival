@@ -154,10 +154,25 @@ class User < ApplicationRecord
   def hackatime_linked? = hackatime_uid.present? && hackatime_access_token.present?
 
   # When Hackatime stops accepting their token (revoked there), so they can
-  # link again. Their projects keep the Hackatime project names they picked.
+  # link again. Their projects keep the Hackatime project names they picked,
+  # and we keep the last trust level: revoking us doesn't clear a red one.
   def unlink_hackatime!
     Hackatime.forget(self)
-    update!(hackatime_uid: nil, hackatime_access_token: nil, hackatime_trust_level: nil, hackatime_linked_at: nil)
+    update!(hackatime_uid: nil, hackatime_access_token: nil, hackatime_linked_at: nil)
+  end
+
+  # Hackatime's trust level is a snapshot, so it's asked again once it's old.
+  HACKATIME_TRUST_FRESH_FOR = 1.day
+  def hackatime_trust_stale? = hackatime_trust_checked_at.nil? || hackatime_trust_checked_at < HACKATIME_TRUST_FRESH_FOR.ago
+  def hackatime_untrusted? = hackatime_trust_level == "red"
+
+  # Asks Hackatime again and keeps the answer. Raises Hackatime::Error, keeping
+  # the last one, if it won't say. Only saved if they're still linked to the
+  # account we asked about.
+  def refresh_hackatime_trust!
+    level = Hackatime.trust_level(self)
+    self.class.where(id:, hackatime_uid:).update_all(hackatime_trust_level: level, hackatime_trust_checked_at: Time.current)
+    reload
   end
 
   def role?(role) = granted_roles.include?(role.to_s)

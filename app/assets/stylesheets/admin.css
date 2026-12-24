@@ -414,3 +414,12 @@
 }
 
 .admin-review__note-cell { min-width: 16rem; white-space: pre-line; overflow-wrap: anywhere; }
+
+.flag--flag_dismissed { background: #dbe7ff; }
+.flag--danger { background: #ffd6dc; }
+.flag--warn { background: #ffeeb0; }
+.admin-trust { margin: 0; }
+.trust--red    { background: #ffd6dc; }
+.trust--yellow { background: #ffeeb0; }
+.trust--blue   { background: #dbe7ff; }
+.trust--green  { background: #c9f2d0; }

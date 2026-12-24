@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -121,6 +121,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.string "hackatime_projects", default: [], null: false, array: true
     t.index ["user_id", "created_at"], name: "index_projects_on_user_id_and_created_at"
     t.index ["user_id"], name: "index_projects_on_user_id"
+  end
+
+  create_table "ship_flags", force: :cascade do |t|
+    t.bigint "ship_id", null: false
+    t.string "kind", null: false
+    t.string "severity", null: false
+    t.string "title", null: false
+    t.bigint "dismissed_by_id"
+    t.datetime "dismissed_at"
+    t.text "dismiss_reason"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["dismissed_by_id"], name: "index_ship_flags_on_dismissed_by_id"
+    t.index ["ship_id", "kind"], name: "index_ship_flags_on_ship_id_and_kind", unique: true
   end
 
   create_table "ship_reviews", force: :cascade do |t|
@@ -379,6 +393,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.boolean "slack_muted", default: false, null: false
     t.text "phone_number"
     t.text "birthdate"
+    t.datetime "hackatime_trust_checked_at"
     t.index ["email"], name: "index_users_on_email"
     t.index ["goal_shop_item_id"], name: "index_users_on_goal_shop_item_id"
     t.index ["granted_roles"], name: "index_users_on_granted_roles", using: :gin
@@ -399,6 +414,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
   add_foreign_key "pawn_transactions", "users"
   add_foreign_key "pawn_transactions", "users", column: "admin_id"
   add_foreign_key "projects", "users"
+  add_foreign_key "ship_flags", "ships", on_delete: :cascade
+  add_foreign_key "ship_flags", "users", column: "dismissed_by_id", on_delete: :nullify
   add_foreign_key "ship_reviews", "ships", on_delete: :cascade
   add_foreign_key "ship_reviews", "users", column: "reviewer_id", on_delete: :nullify
   add_foreign_key "ships", "projects", on_delete: :nullify

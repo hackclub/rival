@@ -24,7 +24,6 @@
          "Hack Club verification" => owner.verification_status&.humanize,
          "YSWS eligible" => owner.ysws_eligible,
          "Hackatime ID" => owner.hackatime_uid,
-         "Hackatime trust" => owner.hackatime_trust_level&.humanize,
          "GitHub repo" => external_link_to(@ship.repo_url, @ship.repo_url),
          "Demo link" => external_link_to(@ship.demo_url, @ship.demo_url),
          "Hackatime projects" => @ship.hackatime_projects.join(", "),
@@ -51,6 +50,15 @@
     <% end %>
   </dl>
 </div>
+
+<% if @show_trust %>
+  <h2 class="admin-subtitle">Trust and flags</h2>
+  <div class="admin-card admin-card--tight">
+    <%= turbo_frame_tag "ship_trust", src: trust_admin_ship_path(@ship), loading: :lazy do %>
+      <p class="admin-muted">Asking Hackatime…</p>
+    <% end %>
+  </div>
+<% end %>
 
 <h2 class="admin-subtitle">Review</h2>
 <div class="admin-card admin-card--tight admin-review">

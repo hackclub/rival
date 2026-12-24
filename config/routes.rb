@@ -55,6 +55,8 @@ Rails.application.routes.draw do
     # Reviewers (not only admins) can see and review ships.
     resources :ships, only: %i[ index show ] do
       member do
+        get :trust
+        patch "flags/:flag_id/dismiss", action: :dismiss_flag, as: :dismiss_flag
         patch :request_changes
         patch :reject
       end

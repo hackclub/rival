@@ -1,0 +1,44 @@
+<%# How far Hackatime trusts the maker. For whoever reviews them, never for them. %>
+<%= turbo_frame_tag "ship_trust" do %>
+  <% maker = @ship.user %>
+  <% level = maker.hackatime_trust_level %>
+  <div class="admin-review">
+    <p class="admin-trust">
+      <% if level %>
+        <span class="flag trust trust--<%= level %>"><%= level.humanize %></span>
+        <%= Hackatime::TRUST_LABELS.fetch(level, "A level we don't know") %>.
+      <% else %>
+        <span class="flag flag--no">Unknown</span> We don't have a trust level for them.
+      <% end %>
+      <% if maker.hackatime_trust_checked_at %>
+        <span class="admin-muted">Asked <%= time_ago_in_words(maker.hackatime_trust_checked_at) %> ago.</span>
+      <% end %>
+      <% if @trust_error %><strong><%= @trust_error %></strong><% end %>
+    </p>
+
+    <% if @flags.any? %>
+      <ul class="admin-review__history" role="list">
+        <% @flags.each do |flag| %>
+          <li>
+            <span class="flag flag--<%= flag.dismissed? ? "no" : flag.severity %>"><%= flag.dismissed? ? "Dismissed" : (flag.danger? ? "Red flag" : "Warning") %></span>
+            <%= flag.title %>
+            <% if flag.dismissed? %>
+              <blockquote class="admin-review__note"><%= flag.dismiss_reason %> (<%= flag.dismissed_by&.display_name || "someone who has left" %>)</blockquote>
+            <% elsif @ship.pending? && flag.dismissable_by?(current_user) %>
+              <%= form_with url: dismiss_flag_admin_ship_path(@ship, flag), method: :patch, class: "admin-review__form",
+                    data: { turbo_frame: "_top" } do |form| %>
+                <%= form.label :reason, "Why is it fine for this ship? (staff only)", for: "reason-#{flag.id}", class: "field__label" %>
+                <%= form.text_area :reason, id: "reason-#{flag.id}", rows: 2, required: true, minlength: ShipFlag::DISMISS_REASON_MIN,
+                      maxlength: Ship::REVIEW_NOTE_MAX_LENGTH, class: "field__input" %>
+                <%= form.submit "Dismiss", class: "btn btn--sm" %>
+              <% end %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+      <% if @ship.pending? && @flags.any? { it.danger? && !it.dismissed? } %>
+        <p>This ship can't go to fraud review until an admin dismisses the red flag. You can still send it back or reject it.</p>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>
