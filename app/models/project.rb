@@ -13,6 +13,8 @@ class Project < ApplicationRecord
   belongs_to :user
   has_many :ships, dependent: :nullify # ships are snapshots and outlive it
   has_many :pending_ships, -> { pending }, class_name: "Ship", inverse_of: :project
+  # Not counting one sent back for changes (Ship.standing).
+  has_many :standing_ships, -> { standing }, class_name: "Ship", inverse_of: :project
 
   has_one_attached :cover_image do |attachable|
     # Resized to fit, never cropped: screenshots come in every shape and
@@ -70,8 +72,12 @@ class Project < ApplicationRecord
   def ready_to_ship? = ship_requirements.all?(&:met)
 
   # Once shipped it's frozen: what was shipped is what gets reviewed, and its
-  # Hackatime projects stay claimed for good. Uses ships when preloaded.
-  def shipped? = ships.loaded? ? ships.any? : ships.exists?
+  # Hackatime projects stay claimed for good, unless a reviewer sends it back
+  # for changes. Uses standing_ships when preloaded.
+  def shipped? = standing_ships.loaded? ? standing_ships.any? : standing_ships.exists?
+
+  # Its newest ship, to show how review went. Uses ships when preloaded.
+  def latest_ship = ships.loaded? ? ships.max_by { [ it.created_at, it.id ] } : ships.order(:created_at, :id).last
 
   delegate :hackatime_linked?, to: :user
 
@@ -113,13 +119,13 @@ class Project < ApplicationRecord
   end
 
   def unchanged_once_shipped
-    return unless (changed? || attachment_changes.any?) && ships.exists?
+    return unless (changed? || attachment_changes.any?) && standing_ships.exists?
 
     errors.add(:base, "#{name_was} is shipped, so it can't be changed")
   end
 
   def keep_once_shipped
-    return unless ships.exists?
+    return unless standing_ships.exists?
 
     errors.add(:base, "#{name} is shipped, so it can't be deleted")
     throw :abort

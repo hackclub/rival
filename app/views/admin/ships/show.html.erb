@@ -1,0 +1,108 @@
+<% content_for :title, "#{@ship.name} · Ships · Admin · Rival" %>
+<% owner = @ship.user %>
+
+<%= render "admin/ships/crumbs", current: "##{@ship.id}" %>
+<h1 class="dashboard__title"><%= @ship.name %>.</h1>
+
+<% if @ship.project&.cover_image&.attached? %>
+  <div class="project-hero">
+    <%= project_cover(@ship.project, variant: :hero, class: "project-hero__cover", loading: "eager") %>
+  </div>
+<% end %>
+
+<div class="project-body">
+  <%# What they shipped, as it was then (the project may have changed since). %>
+  <div class="project-body__description"><%= simple_format(@ship.description, {}, wrapper_tag: "p") %></div>
+</div>
+
+<div class="admin-card">
+  <dl class="admin-details">
+    <% {
+         "Status" => tag.span(@ship.status.humanize, class: "flag flag--#{@ship.status}"),
+         "Owner" => current_user.admin? ? link_to(owner.name || "User ##{owner.id}", admin_user_path(owner)) : owner.display_name,
+         "Slack ID" => owner.slack_id,
+         "Hack Club verification" => owner.verification_status&.humanize,
+         "YSWS eligible" => owner.ysws_eligible,
+         "Hackatime ID" => owner.hackatime_uid,
+         "Hackatime trust" => owner.hackatime_trust_level&.humanize,
+         "GitHub repo" => external_link_to(@ship.repo_url, @ship.repo_url),
+         "Demo link" => external_link_to(@ship.demo_url, @ship.demo_url),
+         "Hackatime projects" => @ship.hackatime_projects.join(", "),
+         "Time on Hackatime" => hackatime_duration(@ship.hackatime_seconds),
+         "Streak bonus" => pawn_amount(@ship.streak_bonus_pawns),
+         "Shipped" => @ship.created_at,
+         "Project now" => @ship.project ? (current_user.admin? ? link_to("##{@ship.project_id}", admin_project_path(@ship.project_id)) : "##{@ship.project_id}") : "Deleted"
+       }.each do |label, value| %>
+      <div class="admin-details__row">
+        <dt><%= label %></dt>
+        <dd>
+          <% case value %>
+          <% when true, false %>
+            <span class="flag flag--<%= value ? "yes" : "no" %>"><%= value ? "Yes" : "No" %></span>
+          <% when ActiveSupport::TimeWithZone %>
+            <%= time_tag value, value.to_fs(:long) %>
+          <% when nil, "" %>
+            <span class="admin-muted">—</span>
+          <% else %>
+            <%= value %>
+          <% end %>
+        </dd>
+      </div>
+    <% end %>
+  </dl>
+</div>
+
+<h2 class="admin-subtitle">Review</h2>
+<div class="admin-card admin-card--tight admin-review">
+  <% if !@ship.pending? %>
+    <p class="admin-muted">This ship was <%= @ship.status.humanize(capitalize: false) %>, so there's nothing left to decide.</p>
+  <% elsif !@ship.reviewable_by?(current_user) %>
+    <p class="admin-muted">This is your own ship, so someone else has to review it.</p>
+  <% else %>
+    <p class="admin-muted">They'll see your note on their project, so write it to them.</p>
+    <div class="admin-review__actions">
+      <%= form_with url: request_changes_admin_ship_path(@ship), method: :patch, class: "admin-review__form" do |form| %>
+        <%= form.label :note, "Request changes", for: "changes-note", class: "field__label" %>
+        <%= form.text_area :note, id: "changes-note", rows: 3, required: true, maxlength: Ship::REVIEW_NOTE_MAX_LENGTH,
+              class: "field__input", placeholder: "What should they change before shipping again?" %>
+        <%= form.submit "Send back for changes", class: "btn btn--sm",
+              data: { turbo_confirm: "Send #{@ship.name} back? They can change it and ship it again." } %>
+      <% end %>
+      <%= form_with url: reject_admin_ship_path(@ship), method: :patch, class: "admin-review__form" do |form| %>
+        <%= form.label :note, "Reject", for: "reject-note", class: "field__label" %>
+        <%= form.text_area :note, id: "reject-note", rows: 3, required: true, maxlength: Ship::REVIEW_NOTE_MAX_LENGTH,
+              class: "field__input", placeholder: "Why can't it be approved?" %>
+        <%= form.submit "Reject for good", class: "btn btn--danger-solid btn--sm",
+              data: { turbo_confirm: "Reject #{@ship.name} for good? It can't be shipped again." } %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% if @reviews.any? %>
+    <ol class="admin-review__history" role="list">
+      <% @reviews.each do |review| %>
+        <li>
+          <span class="flag flag--<%= review.action %>"><%= review.action.humanize %></span>
+          by <%= review.reviewer&.display_name || "someone who has left" %>,
+          <%= time_tag review.created_at, review.created_at.to_fs(:long) %>
+          <% if review.note.present? %><blockquote class="admin-review__note"><%= review.note %></blockquote><% end %>
+        </li>
+      <% end %>
+    </ol>
+  <% end %>
+</div>
+
+<% if @other_ships.any? %>
+  <h2 class="admin-subtitle">Their other ships</h2>
+  <div class="admin-card admin-card--tight">
+    <ul class="admin-review__history" role="list">
+      <% @other_ships.each do |ship| %>
+        <li>
+          <%= link_to ship.name, admin_ship_path(ship), class: "admin-table__link" %>
+          <span class="flag flag--<%= ship.status %>"><%= ship.status.humanize %></span>
+          <%= time_tag ship.created_at, ship.created_at.to_date.to_fs(:long) %>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>

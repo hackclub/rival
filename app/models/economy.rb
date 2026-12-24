@@ -23,8 +23,8 @@ module Economy
   end
 
   def report
-    hours = Ship.sum(:hackatime_seconds) / 3600.0
-    pawns = hours + Ship.sum(:streak_bonus_pawns) + StandingsAward.sum(:pawns) + LockIn.sum(:paid_pawns)
+    hours = Ship.counted.sum(:hackatime_seconds) / 3600.0
+    pawns = hours + Ship.counted.sum(:streak_bonus_pawns) + StandingsAward.sum(:pawns) + LockIn.sum(:paid_pawns)
     Report.new(
       hours: hours.round(1),
       pawns: pawns.round,

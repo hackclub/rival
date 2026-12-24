@@ -23,4 +23,9 @@ module Authentication
   def require_admin
     raise ActionController::RoutingError, "Not Found" unless current_user&.admin?
   end
+
+  # Ship review is open to reviewers as well as admins; nothing else is.
+  def require_reviewer
+    raise ActionController::RoutingError, "Not Found" unless current_user&.can_review?
+  end
 end

@@ -1,0 +1,57 @@
+<% content_for :title, "Reviews · Admin · Rival" %>
+
+<nav class="admin-crumbs" aria-label="Breadcrumb">
+  <%= link_to "Admin", admin_root_path %> <span aria-hidden="true">/</span> <span aria-current="page">Reviews</span>
+</nav>
+<h1 class="dashboard__title">Reviews.</h1>
+<p class="admin-muted">Every decision on a ship, newest first. The ships waiting for one are under <%= link_to "Ships", admin_ships_path, class: "admin-table__link" %>.</p>
+
+<nav class="shop-filters admin-orders__filters" aria-label="Filter by decision">
+  <%= link_to admin_reviews_path, class: "shop-filter", aria: { current: (@action.nil? ? "page" : nil) } do %>
+    All <span class="shop-filter__count"><%= @counts.values.sum %></span>
+  <% end %>
+  <% ShipReview::ACTIONS.each do |action| %>
+    <%= link_to admin_reviews_path(action_filter: action), class: "shop-filter", aria: { current: (@action == action ? "page" : nil) } do %>
+      <%= action.humanize %> <span class="shop-filter__count"><%= @counts.fetch(action, 0) %></span>
+    <% end %>
+  <% end %>
+</nav>
+
+<div class="admin-card">
+  <% if @reviews.any? %>
+    <div class="admin-table__scroll">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th scope="col">When</th>
+            <th scope="col">Ship</th>
+            <th scope="col">Decision</th>
+            <th scope="col">By</th>
+            <th scope="col">Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @reviews.each do |review| %>
+            <tr>
+              <td><%= time_tag review.created_at, review.created_at.to_fs(:short) %></td>
+              <td><%= link_to review.ship.name, admin_ship_path(review.ship), class: "admin-table__link" %></td>
+              <td><span class="flag flag--<%= review.action %>"><%= review.action.humanize %></span></td>
+              <td>
+                <% if review.reviewer %>
+                  <%= link_to review.reviewer.name, admin_user_path(review.reviewer), class: "admin-table__link admin-table__link--quiet" %>
+                <% else %>
+                  <span class="admin-muted">Someone who has left</span>
+                <% end %>
+              </td>
+              <td class="admin-review__note-cell"><%= review.note %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <p class="admin-muted">No decisions yet.</p>
+  <% end %>
+</div>
+
+<%= render "admin/pager", path: ->(page) { admin_reviews_path(action_filter: @action, page: page) } %>

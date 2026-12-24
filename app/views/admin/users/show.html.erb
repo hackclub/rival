@@ -9,10 +9,21 @@
 <div class="admin-user__head">
   <h1 class="dashboard__title"><%= @user.name || "User ##{@user.id}" %>.</h1>
   <% unless @user.admin? %>
-    <%= button_to promote_admin_user_path(@user), class: "btn btn--primary btn--sm", form_class: "admin-user__promote",
-          data: { turbo_confirm: "Make #{@user.name || "this user"} an admin? They'll be able to see everyone's details and promote others." } do %>
-      Promote to admin <span class="btn__icon" aria-hidden="true">↑</span>
-    <% end %>
+    <div class="admin-user__role-actions">
+      <%= button_to promote_admin_user_path(@user), class: "btn btn--primary btn--sm", form_class: "admin-user__promote",
+            data: { turbo_confirm: "Make #{@user.name || "this user"} an admin? They'll be able to see everyone's details and promote others." } do %>
+        Promote to admin <span class="btn__icon" aria-hidden="true">↑</span>
+      <% end %>
+      <% if @user.reviewer? %>
+        <%= button_to "Remove reviewer", reviewer_admin_user_path(@user), method: :patch, params: { reviewer: false },
+              class: "btn btn--sm", form_class: "admin-user__promote",
+              data: { turbo_confirm: "Stop #{@user.name || "this user"} reviewing ships?" } %>
+      <% else %>
+        <%= button_to "Make reviewer", reviewer_admin_user_path(@user), method: :patch, params: { reviewer: true },
+              class: "btn btn--sm", form_class: "admin-user__promote",
+              data: { turbo_confirm: "Let #{@user.name || "this user"} review ships? They'll see each shipper's Slack ID, Hackatime ID and trust level, and can send ships back or reject them (never their own)." } %>
+      <% end %>
+    </div>
   <% end %>
 </div>
 

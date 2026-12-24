@@ -1,10 +1,19 @@
 <% content_for :title, "Ships · Admin · Rival" %>
 
-<nav class="admin-crumbs" aria-label="Breadcrumb">
-  <%= link_to "Admin", admin_root_path %> <span aria-hidden="true">/</span> <span aria-current="page">Ships</span>
-</nav>
+<%= render "admin/ships/crumbs" %>
 <h1 class="dashboard__title">Ships.</h1>
-<p class="admin-muted"><%= pluralize(@pending_count, "ship") %> waiting for review. Newest first.</p>
+<p class="admin-muted">
+  <%= pluralize(@counts.fetch("pending", 0), "ship") %> waiting for review. Nobody reviews their own.
+</p>
+
+<nav class="shop-filters admin-orders__filters" aria-label="Filter by status">
+  <% (Ship::STATUSES + %w[ all ]).each do |status| %>
+    <%= link_to admin_ships_path(status: status), class: "shop-filter", aria: { current: (@status == status ? "page" : nil) } do %>
+      <%= status.humanize %>
+      <span class="shop-filter__count"><%= status == "all" ? @counts.values.sum : @counts.fetch(status, 0) %></span>
+    <% end %>
+  <% end %>
+</nav>
 
 <div class="admin-card">
   <% if @ships.any? %>
@@ -26,18 +35,21 @@
           <% @ships.each do |ship| %>
             <tr>
               <td class="admin-table__id"><%= ship.id %></td>
+              <td><%= link_to ship.name, admin_ship_path(ship), class: "admin-table__link" %></td>
               <td>
-                <%# The project may have been deleted since; the ship keeps its name. %>
-                <%= ship.project_id ? link_to(ship.name, admin_project_path(ship.project_id), class: "admin-table__link") : ship.name %>
+                <% if current_user.admin? %>
+                  <%= link_to ship.user.name || "User ##{ship.user_id}", admin_user_path(ship.user), class: "admin-table__link admin-table__link--quiet" %>
+                <% else %>
+                  <%= ship.user.display_name %>
+                <% end %>
               </td>
-              <td><%= link_to ship.user.name || "User ##{ship.user_id}", admin_user_path(ship.user), class: "admin-table__link admin-table__link--quiet" %></td>
               <td class="admin-table__email"><%= ship.hackatime_projects.join(", ") %></td>
               <td><%= hackatime_duration(ship.hackatime_seconds) %></td>
               <td class="admin-ship__links">
                 <%= external_link_to "Repo ↗", ship.repo_url, class: "admin-table__link" %>
                 <%= external_link_to "Demo ↗", ship.demo_url, class: "admin-table__link" %>
               </td>
-              <td><span class="flag flag--<%= ship.status == "pending" ? "no" : "yes" %>"><%= ship.status.humanize %></span></td>
+              <td><span class="flag flag--<%= ship.status %>"><%= ship.status.humanize %></span></td>
               <td><%= time_tag ship.created_at, ship.created_at.to_date.to_fs(:long) %></td>
             </tr>
           <% end %>
@@ -45,8 +57,8 @@
       </table>
     </div>
   <% else %>
-    <p class="admin-muted">Nothing has shipped yet.</p>
+    <p class="admin-muted">Nothing here<%= @status == "pending" ? ". You're all caught up!" : "." %></p>
   <% end %>
 </div>
 
-<%= render "admin/pager", path: ->(page) { admin_ships_path(page: page) } %>
+<%= render "admin/pager", path: ->(page) { admin_ships_path(status: @status, page: page) } %>

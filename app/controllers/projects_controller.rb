@@ -90,7 +90,7 @@ class ProjectsController < DashboardController
   end
 
   def load_page
-    @projects = current_user.projects.with_attached_cover_image.includes(:pending_ships, :ships).order(:created_at, :id)
+    @projects = current_user.projects.with_attached_cover_image.includes(:pending_ships, :standing_ships, :ships).order(:created_at, :id)
     @new_project ||= current_user.projects.new
   end
 

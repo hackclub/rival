@@ -106,6 +106,7 @@ class Shoutout::Message
     return unless nameable?
 
     ship = Ship.find_by(id: @payload["ship_id"]) or return
+    return if ship.changes_requested? # sent back before it went out: nothing to cheer yet
     say SHIP, you: you, project: Slack.escape(ship.name), hours: duration(ship.hackatime_seconds)
 
     description = ship.description.squish.truncate(DESCRIPTION_MAX)

@@ -36,7 +36,8 @@ class HackatimeProjectsController < DashboardController
     current_user.projects.where.not(id: @project.id).where("cardinality(hackatime_projects) > 0")
                 .pluck(:name, :hackatime_projects)
                 .each { |name, picked| picked.each { taken[it] = "on #{name}" } }
-    current_user.ships.where.not(project_id: @project.id).or(current_user.ships.where(project_id: nil))
+    shipped = current_user.ships.standing
+    shipped.where.not(project_id: @project.id).or(shipped.where(project_id: nil))
                 .pluck(:name, :hackatime_projects)
                 .each { |name, picked| picked.each { taken[it] = "shipped with #{name}" } }
     taken

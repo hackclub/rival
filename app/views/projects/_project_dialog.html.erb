@@ -150,6 +150,17 @@
 
     <% todo = editing ? saved.ship_requirements.reject(&:met) : [] %>
     <% in_review = editing && saved.in_review? %>
+    <%# How its last review went, in the reviewer's words. %>
+    <% latest_ship = saved.latest_ship if editing %>
+    <% if latest_ship && (latest_ship.rejected? || (latest_ship.changes_requested? && !shipped)) && latest_ship.review_note.present? %>
+      <div class="project-dialog__review" role="note">
+        <strong><%= latest_ship.rejected? ? "Not approved." : "A reviewer asked for changes." %></strong>
+        <p><%= latest_ship.review_note %></p>
+        <% if latest_ship.changes_requested? %>
+          <p class="project-dialog__review-hint">Change what they asked, then ship it again.</p>
+        <% end %>
+      </div>
+    <% end %>
 
     <div data-controller="reveal">
     <div class="project-dialog__foot">
@@ -165,7 +176,7 @@
           <% if in_review %>
             <button type="button" class="btn" disabled aria-describedby="<%= id %>_note">In review</button>
           <% elsif shipped %>
-            <button type="button" class="btn" disabled aria-describedby="<%= id %>_note">Shipped</button>
+            <button type="button" class="btn" disabled aria-describedby="<%= id %>_note"><%= latest_ship&.rejected? ? "Not approved" : "Shipped" %></button>
           <% elsif todo.none? %>
             <button type="submit" class="btn" form="<%= form_id %>">Save</button>
             <div class="contents" data-controller="dialog">
@@ -193,6 +204,8 @@
       <p class="project-dialog__note" id="<%= id %>_note" aria-live="polite">
         <% if in_review %>
           Shipped! It's in review with the time Hackatime had for it then, and can't be changed now.
+        <% elsif latest_ship&.rejected? %>
+          It can't be changed or shipped again. Ask in #rival if you have questions.
         <% elsif shipped %>
           Shipped, so it can't be changed now. Start a new project for your next bot.
         <% else %>

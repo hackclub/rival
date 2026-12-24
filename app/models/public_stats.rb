@@ -36,8 +36,8 @@ class PublicStats
     {
       builders: Project.distinct.count(:user_id),
       hours: hours(seconds_by_user.values.sum),
-      shipped: Ship.count,
-      shipped_hours: hours(Ship.sum(:hackatime_seconds)),
+      shipped: Ship.standing.count, # a ship sent back and shipped again is one
+      shipped_hours: hours(Ship.standing.sum(:hackatime_seconds)),
       prizes: Order.where(status: ORDERED).count
     }
   end

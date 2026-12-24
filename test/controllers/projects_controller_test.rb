@@ -373,7 +373,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
 
     get projects_path
     assert_select "dialog[aria-labelledby=ship_project_#{project.id}_title]", count: 0
-    assert_select "[data-reveal-target=extra][hidden]", text: /you.re not eligible, so ask in #rival/
+    assert_select "[data-reveal-target=extra][hidden]", text: /you.re not eligible, ask in #rival/
 
     stub_hackatime_projects([ [ "knight-rider", 7_200 ] ]) do |calls|
       assert_no_difference -> { Ship.count } do
@@ -383,7 +383,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to projects_path(project: project.id)
     follow_redirect!
-    assert_select "dialog [role=alert]", text: /Finish the requirements before shipping: you're not eligible, so ask in #rival/
+    assert_select "dialog [role=alert]", text: /Finish the requirements before shipping: you.re not eligible, ask in #rival/
   end
 
   test "a project can't be shipped twice while it's in review" do

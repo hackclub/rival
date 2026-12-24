@@ -1,10 +1,15 @@
 # A project as it was when it was shipped: what it said, where it lives and the
 # Hackatime time behind it, kept even if the project changes or is deleted.
 class Ship < ApplicationRecord
-  STATUSES = %w[ pending ].freeze
+  # pending: waiting for a reviewer. changes_requested: sent back; the
+  # project can be changed and shipped again, as a new ship. rejected: final.
+  STATUSES = %w[ pending changes_requested rejected ].freeze
+  REVIEW_NOTE_MAX_LENGTH = 1_000
 
   # Why a ready project still couldn't ship; the message is for the person.
   class NotShippable < StandardError; end
+  # A review that can't happen: already decided, or their own ship.
+  class NotReviewable < StandardError; end
 
   # Hack Club Auth says they're not eligible for YSWS programs (User#ysws_ineligible?).
   INELIGIBLE = "You're not eligible for this program. If you think that's a mistake, ask in #rival."
@@ -13,8 +18,18 @@ class Ship < ApplicationRecord
   belongs_to :user
   belongs_to :project, optional: true
   has_many :daily_activities, dependent: :nullify # the days whose streak bonus it carries
+  has_many :reviews, -> { order(:created_at, :id) }, class_name: "ShipReview", dependent: :delete_all
 
   scope :pending, -> { where(status: "pending") }
+  # Ships that still stand: they freeze their project and keep its Hackatime
+  # projects claimed. One sent back for changes doesn't: it's shipped again.
+  scope :standing, -> { where.not(status: "changes_requested") }
+  # Ships whose hours count toward what's shipped (stats, the economy).
+  scope :counted, -> { where.not(status: %w[ changes_requested rejected ]) }
+
+  STATUSES.each do |status|
+    define_method(:"#{status}?") { self.status == status }
+  end
 
   validates :name, :description, :repo_url, :demo_url, presence: true
   validates :status, inclusion: { in: STATUSES }
@@ -26,7 +41,7 @@ class Ship < ApplicationRecord
   def self.claimed_hackatime_projects(user, among:)
     return [] if among.empty?
 
-    user.ships.where("hackatime_projects && ARRAY[?]::varchar[]", among).pluck(:hackatime_projects).flatten.uniq & among
+    user.ships.standing.where("hackatime_projects && ARRAY[?]::varchar[]", among).pluck(:hackatime_projects).flatten.uniq & among
   end
 
   # Ships a project that's ready, with its time asked of Hackatime right now.
@@ -41,9 +56,10 @@ class Ship < ApplicationRecord
 
     # The user's row is locked, so two of their projects can't ship the same
     # Hackatime project at once, and pressing Ship twice can't ship twice.
-    ship = user.with_lock do
+    ship, resubmission = user.with_lock do
       project.lock!
-      raise NotShippable, "#{project.name} is already shipped." if project.ships.exists?
+      raise NotShippable, "#{project.name} is already shipped." if project.ships.standing.exists?
+      resubmission = project.ships.exists? # sent back for changes before
 
       gone = project.hackatime_projects - tracked.keys
       if gone.any?
@@ -61,11 +77,28 @@ class Ship < ApplicationRecord
         hackatime_projects: project.hackatime_projects,
         hackatime_seconds: project.hackatime_projects.sum { tracked.fetch(it).seconds })
       ship.claim_streak_bonus!
-      ship
+      [ ship, resubmission ]
     end
-    Shoutout.ship!(ship)
+    Shoutout.ship!(ship) unless resubmission # #rival heard about it the first time
     ship
   end
+
+  # A reviewer sends it back with what to change. The project can be changed
+  # and shipped again, its Hackatime projects aren't claimed any more, and the
+  # days whose streak bonus it carried go back to waiting for a ship.
+  def request_changes!(reviewer, note:)
+    review!(reviewer, "changes_requested", note:) do
+      daily_activities.update_all(ship_id: nil, updated_at: Time.current)
+      update!(streak_bonus_pawns: 0)
+    end
+  end
+
+  # A reviewer turns it down for good. Its Hackatime projects stay claimed.
+  def reject!(reviewer, note:)
+    review!(reviewer, "rejected", note:)
+  end
+
+  def reviewable_by?(user) = user&.can_review? && user_id != user.id
 
   # The streak bonus from finished days no earlier ship has claimed: each
   # day's Rival hours × (its multiplier − 1), rounded to whole pawns. Paid
@@ -77,4 +110,27 @@ class Ship < ApplicationRecord
     days.update_all(ship_id: id, updated_at: Time.current)
     update!(streak_bonus_pawns: pawns)
   end
+
+  private
+
+  # Moves a pending ship to `status`, recording who decided and why. Locked
+  # first, so two reviewers clicking at once can't both decide it.
+  def review!(reviewer, status, note:)
+    note = note.to_s.strip
+    raise NotReviewable, "You can't review your own ship." if reviewer.id == user_id
+    raise NotReviewable, "Only reviewers can review ships." unless reviewer.can_review?
+    raise NotReviewable, "Say why, so they know what to do next." if note.blank?
+    raise NotReviewable, "Keep the note under #{REVIEW_NOTE_MAX_LENGTH} characters." if note.length > REVIEW_NOTE_MAX_LENGTH
+
+    with_lock do
+      raise NotReviewable, "This ship was already #{status_label}." unless pending?
+
+      reviews.create!(reviewer:, action: status, note:)
+      update!(status:, review_note: note, reviewed_at: Time.current)
+      yield if block_given?
+    end
+    self
+  end
+
+  def status_label = status.humanize(capitalize: false)
 end

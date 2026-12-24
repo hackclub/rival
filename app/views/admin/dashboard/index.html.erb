@@ -40,6 +40,12 @@
     <% end %>
   </li>
   <li>
+    <%= link_to admin_reviews_path, class: "admin-link" do %>
+      <span class="admin-link__title">Reviews <span class="btn__icon btn__icon--nudge" aria-hidden="true">→</span></span>
+      <span class="admin-link__meta">Every ship decision, and who made it</span>
+    <% end %>
+  </li>
+  <li>
     <%= link_to admin_shop_items_path, class: "admin-link" do %>
       <span class="admin-link__title">Shop <span class="btn__icon btn__icon--nudge" aria-hidden="true">→</span></span>
       <span class="admin-link__meta"><%= pluralize(@shop_item_count, "item") %> to spend pawns on</span>

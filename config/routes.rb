@@ -46,13 +46,21 @@ Rails.application.routes.draw do
     root "dashboard#index"
     resources :users, only: %i[ index show ] do
       post :promote, on: :member
+      patch :reviewer, on: :member # make them a reviewer, or stop
       patch :mute_shoutouts, on: :member # on or off, for anyone who'd rather not be named in #rival
       resources :pawn_transactions, only: :create # adding or taking away pawns
     end
     resources :shop_items, except: :show
     resources :projects, only: %i[ index show ]
-    resources :ships, only: :index
+    # Reviewers (not only admins) can see and review ships.
+    resources :ships, only: %i[ index show ] do
+      member do
+        patch :request_changes
+        patch :reject
+      end
+    end
     resources :shoutouts, only: :index
+    resources :reviews, only: :index # every decision reviewers made on ships
     resource :stats, only: :show
     resources :orders, only: :index do
       member do

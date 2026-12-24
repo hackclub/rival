@@ -63,7 +63,8 @@ class LockIn < ApplicationRecord
   end
 
   def hours_done? = counted_seconds >= target_seconds
-  def shipped? = project.present? && project.ships.where(created_at: created_at...ends_at).exists?
+  # A ship sent back for changes doesn't count: it's as if it was never shipped.
+  def shipped? = project.present? && project.ships.standing.where(created_at: created_at...ends_at).exists?
 
   # Checks the finished week and pays the bonus if it was met. Once.
   def settle!

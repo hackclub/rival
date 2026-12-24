@@ -1,5 +1,5 @@
 class Admin::UsersController < Admin::BaseController
-  before_action :set_user, only: %i[ show promote mute_shoutouts ]
+  before_action :set_user, only: %i[ show promote reviewer mute_shoutouts ]
 
   def index
     @users = paginate(User.order(:id))
@@ -18,6 +18,19 @@ class Admin::UsersController < Admin::BaseController
       Rails.logger.info("[admin] user #{current_user.id} promoted user #{@user.id} to admin")
       redirect_to admin_user_path(@user), notice: "#{@user.name} is now an admin."
     end
+  end
+
+  # Reviewers review ships (never their own) and see nothing else in admin.
+  # Admins already can, so they aren't made reviewers too.
+  def reviewer
+    reviewer = ActiveModel::Type::Boolean.new.cast(params[:reviewer])
+    if @user.admin?
+      return redirect_to admin_user_path(@user), alert: "#{@user.name} is an admin, so they can already review ships."
+    end
+
+    reviewer ? @user.grant_role!(:reviewer) : @user.revoke_role!(:reviewer)
+    Rails.logger.info("[admin] user #{current_user.id} #{reviewer ? "made" : "removed"} user #{@user.id} #{reviewer ? "a" : "as"} reviewer")
+    redirect_to admin_user_path(@user), notice: reviewer ? "#{@user.name} can review ships now." : "#{@user.name} isn't a reviewer any more."
   end
 
   # Muted people aren't named in #rival: their own shoutouts don't go out,

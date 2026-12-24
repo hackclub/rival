@@ -1,0 +1,12 @@
+<%# locals: (current: nil) -%>
+<%# Reviewers who aren't admins can't open the rest of admin, so no link to it. %>
+<nav class="admin-crumbs" aria-label="Breadcrumb">
+  <% if current_user.admin? %>
+    <%= link_to "Admin", admin_root_path %> <span aria-hidden="true">/</span>
+  <% end %>
+  <% if current %>
+    <%= link_to "Ships", admin_ships_path %> <span aria-hidden="true">/</span> <span aria-current="page"><%= current %></span>
+  <% else %>
+    <span aria-current="page">Ships</span>
+  <% end %>
+</nav>

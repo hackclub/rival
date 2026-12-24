@@ -1,7 +1,9 @@
 # Someone who has signed in with Hack Club Auth. Created on first sign in and
 # refreshed from the ID token claims on every sign in after that.
 class User < ApplicationRecord
-  ROLES = %w[ admin ].freeze
+  # admin: everything, including promoting people. reviewer: reviews ships
+  # (never their own), and sees nothing else in admin.
+  ROLES = %w[ admin reviewer ].freeze
 
   # ID token claim => column.
   CLAIM_ATTRIBUTES = {
@@ -160,9 +162,17 @@ class User < ApplicationRecord
 
   def role?(role) = granted_roles.include?(role.to_s)
   def admin? = role?(:admin)
+  def reviewer? = role?(:reviewer)
+  # Admins can do everything a reviewer can.
+  def can_review? = admin? || reviewer?
+  scope :reviewers, -> { where("granted_roles && ARRAY[?]::varchar[]", %w[ admin reviewer ]) }
 
   def grant_role!(role)
     update!(granted_roles: granted_roles | [ role.to_s ])
+  end
+
+  def revoke_role!(role)
+    update!(granted_roles: granted_roles - [ role.to_s ])
   end
 
   private

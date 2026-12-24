@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -123,6 +123,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
     t.index ["user_id"], name: "index_projects_on_user_id"
   end
 
+  create_table "ship_reviews", force: :cascade do |t|
+    t.bigint "ship_id", null: false
+    t.bigint "reviewer_id"
+    t.string "action", null: false
+    t.text "note"
+    t.datetime "created_at", null: false
+    t.index ["reviewer_id"], name: "index_ship_reviews_on_reviewer_id"
+    t.index ["ship_id"], name: "index_ship_reviews_on_ship_id"
+  end
+
   create_table "ships", force: :cascade do |t|
     t.bigint "user_id", null: false
     t.bigint "project_id"
@@ -136,6 +146,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "streak_bonus_pawns", default: 0, null: false
+    t.text "review_note"
+    t.datetime "reviewed_at"
     t.index ["project_id"], name: "index_ships_on_project_id"
     t.index ["status"], name: "index_ships_on_status"
     t.index ["user_id"], name: "index_ships_on_user_id"
@@ -387,6 +399,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_120000) do
   add_foreign_key "pawn_transactions", "users"
   add_foreign_key "pawn_transactions", "users", column: "admin_id"
   add_foreign_key "projects", "users"
+  add_foreign_key "ship_reviews", "ships", on_delete: :cascade
+  add_foreign_key "ship_reviews", "users", column: "reviewer_id", on_delete: :nullify
   add_foreign_key "ships", "projects", on_delete: :nullify
   add_foreign_key "ships", "users"
   add_foreign_key "shoutouts", "users"
