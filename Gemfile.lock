@@ -239,10 +239,10 @@ GEM
     pg (1.7.1-arm64-darwin)
     pg (1.7.1-x86_64-linux)
     pg (1.7.1-x86_64-linux-musl)
-    posthog-rails (3.28.9)
-      posthog-ruby (= 3.48.0)
+    posthog-rails (3.30.2)
+      posthog-ruby (= 3.51.2)
       railties (>= 5.2.0)
-    posthog-ruby (3.48.0)
+    posthog-ruby (3.51.2)
       concurrent-ruby (~> 1)
     pp (0.6.4)
       prettyprint
@@ -437,7 +437,7 @@ DEPENDENCIES
   kamal
   pg (~> 1.1)
   posthog-rails (~> 3.28)
-  posthog-ruby (~> 3.48)
+  posthog-ruby (~> 3.51)
   propshaft
   puma (>= 5.0)
   rails (~> 8.1.4, >= 8.1.4.1)
