@@ -166,7 +166,7 @@ GEM
       activesupport (>= 7.0.0)
     jmespath (1.7.0)
     json (3.3.0)
-    jwt (3.4.0)
+    jwt (3.5.0)
       base64
     kamal (2.12.0)
       activesupport (>= 7.0)
@@ -433,7 +433,7 @@ DEPENDENCIES
   image_processing (>= 2.0.1)
   importmap-rails
   jbuilder
-  jwt (~> 3.3)
+  jwt (~> 3.5)
   kamal
   pg (~> 1.1)
   posthog-rails (~> 3.28)
