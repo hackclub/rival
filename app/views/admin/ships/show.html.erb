@@ -18,7 +18,7 @@
 <div class="admin-card">
   <dl class="admin-details">
     <% {
-         "Status" => tag.span(@ship.status.humanize, class: "flag flag--#{@ship.status}"),
+         "Status" => tag.span(@ship.status_label, class: "flag flag--#{@ship.status}"),
          "Owner" => current_user.admin? ? link_to(owner.name || "User ##{owner.id}", admin_user_path(owner)) : owner.display_name,
          "Slack ID" => owner.slack_id,
          "Hack Club verification" => owner.verification_status&.humanize,
@@ -60,14 +60,32 @@
   </div>
 <% end %>
 
+<% if @show_trust && @ship.fraud_sent_at %>
+  <h2 class="admin-subtitle">Fraud review</h2>
+  <div class="admin-card admin-card--tight">
+    <%= render "admin/ships/fraud", ship: @ship %>
+  </div>
+<% end %>
+
 <h2 class="admin-subtitle">Review</h2>
 <div class="admin-card admin-card--tight admin-review">
-  <% if !@ship.pending? %>
-    <p class="admin-muted">This ship was <%= @ship.status.humanize(capitalize: false) %>, so there's nothing left to decide.</p>
+  <% if @ship.fraud_review? %>
+    <p class="admin-muted">It's with the Fraud Squad. It comes back here once they're done.</p>
+  <% elsif !@ship.reviewable? %>
+    <p class="admin-muted">This ship was <%= @ship.status_label.downcase_first %>, so there's nothing left to decide.</p>
   <% elsif !@ship.reviewable_by?(current_user) %>
     <p class="admin-muted">This is your own ship, so someone else has to review it.</p>
   <% else %>
-    <p class="admin-muted">They'll see your note on their project, so write it to them.</p>
+    <% if @ship.pending? %>
+      <div class="admin-review__form">
+        <p>Happy with it? The Fraud Squad checks its hours next, then it comes back here. Its maker still sees "In review".</p>
+        <%= button_to "Send to fraud review", send_to_fraud_admin_ship_path(@ship), method: :patch, class: "btn btn--primary btn--sm",
+              form: { data: { turbo_confirm: "Send #{@ship.name} to the Fraud Squad? You can't change your mind until they've checked it." } } %>
+      </div>
+    <% else %>
+      <p>The Fraud Squad is done with it. Approving ships and paying their pawns isn't here yet, so leave it if it's good.</p>
+    <% end %>
+    <p class="admin-muted">Not happy? They'll see your note on their project, so write it to them.</p>
     <div class="admin-review__actions">
       <%= form_with url: request_changes_admin_ship_path(@ship), method: :patch, class: "admin-review__form" do |form| %>
         <%= form.label :note, "Request changes", for: "changes-note", class: "field__label" %>
@@ -91,7 +109,7 @@
       <% @reviews.each do |review| %>
         <li>
           <span class="flag flag--<%= review.action %>"><%= review.action.humanize %></span>
-          by <%= review.reviewer&.display_name || "someone who has left" %>,
+          by <%= review.from_telescreen? ? "the Fraud Squad" : (review.reviewer&.display_name || "someone who has left") %>,
           <%= time_tag review.created_at, review.created_at.to_fs(:long) %>
           <% if review.note.present? %><blockquote class="admin-review__note"><%= review.note %></blockquote><% end %>
         </li>
@@ -107,7 +125,7 @@
       <% @other_ships.each do |ship| %>
         <li>
           <%= link_to ship.name, admin_ship_path(ship), class: "admin-table__link" %>
-          <span class="flag flag--<%= ship.status %>"><%= ship.status.humanize %></span>
+          <span class="flag flag--<%= ship.status %>"><%= ship.status_label %></span>
           <%= time_tag ship.created_at, ship.created_at.to_date.to_fs(:long) %>
         </li>
       <% end %>

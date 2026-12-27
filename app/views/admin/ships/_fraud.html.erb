@@ -1,0 +1,26 @@
+<%# locals: (ship:) -%>
+<%# What Telescreen says. For whoever reviews the ship, never its maker. %>
+<div class="admin-review">
+  <% if ship.fraud_result != "fraud" && ship.fraud_rejected? %>
+    <p>Turned down on Telescreen, but not as fraud. An organizer's reason is there.</p>
+  <% elsif ship.fraud_result %>
+    <p>
+      <span class="flag flag--<%= { "pass" => "yes", "fraud" => "danger" }.fetch(ship.fraud_result, "warn") %>"><%= Ship::FRAUD_RESULTS.fetch(ship.fraud_result, ship.fraud_result.humanize) %></span>
+      <% if ship.fraud_decided_at %><%= time_tag ship.fraud_decided_at, ship.fraud_decided_at.to_fs(:long) %><% end %>
+    </p>
+    <% if ship.fraud_deduction_seconds.to_i.positive? %>
+      <p>They took off <strong><%= hackatime_duration(ship.fraud_deduction_seconds) %></strong>, which leaves <%= hackatime_duration(ship.hackatime_seconds - ship.fraud_deduction_seconds) %>.</p>
+    <% elsif ship.fraud_deduction_missing? %>
+      <p><strong>They took hours off, but didn't tell us how many. Look it up on Telescreen.</strong></p>
+    <% end %>
+    <% if ship.fraud_note %>
+      <blockquote class="admin-review__note"><%= ship.fraud_note %></blockquote>
+    <% elsif ship.fraud_result != "pass" %>
+      <p class="admin-muted">Their reasons are on Telescreen.</p>
+    <% end %>
+  <% elsif ship.fraud_review? && ship.telescreen_project_id %>
+    <p>In their queue since <%= time_tag ship.fraud_sent_at, ship.fraud_sent_at.to_fs(:long) %>. We check for a decision every 10 minutes.</p>
+  <% elsif ship.fraud_review? %>
+    <p>On its way to Telescreen. If this doesn't change, we keep trying every 10 minutes.</p>
+  <% end %>
+</div>

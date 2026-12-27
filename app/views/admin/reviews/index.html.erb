@@ -4,7 +4,7 @@
   <%= link_to "Admin", admin_root_path %> <span aria-hidden="true">/</span> <span aria-current="page">Reviews</span>
 </nav>
 <h1 class="dashboard__title">Reviews.</h1>
-<p class="admin-muted">Every decision on a ship, newest first. The ships waiting for one are under <%= link_to "Ships", admin_ships_path, class: "admin-table__link" %>.</p>
+<p class="admin-muted">Every step in reviewing a ship, newest first. The ships waiting for one are under <%= link_to "Ships", admin_ships_path, class: "admin-table__link" %>.</p>
 
 <nav class="shop-filters admin-orders__filters" aria-label="Filter by decision">
   <%= link_to admin_reviews_path, class: "shop-filter", aria: { current: (@action.nil? ? "page" : nil) } do %>
@@ -39,6 +39,8 @@
               <td>
                 <% if review.reviewer %>
                   <%= link_to review.reviewer.name, admin_user_path(review.reviewer), class: "admin-table__link admin-table__link--quiet" %>
+                <% elsif review.from_telescreen? %>
+                  Fraud Squad
                 <% else %>
                   <span class="admin-muted">Someone who has left</span>
                 <% end %>

@@ -12,7 +12,7 @@ class Project < ApplicationRecord
 
   belongs_to :user
   has_many :ships, dependent: :nullify # ships are snapshots and outlive it
-  has_many :pending_ships, -> { pending }, class_name: "Ship", inverse_of: :project
+  has_many :ships_in_review, -> { in_review }, class_name: "Ship", inverse_of: :project
   # Not counting one sent back for changes (Ship.standing).
   has_many :standing_ships, -> { standing }, class_name: "Ship", inverse_of: :project
 
@@ -52,8 +52,8 @@ class Project < ApplicationRecord
 
   def repo = GithubRepo.parse(repo_url)
 
-  # Shipped and waiting for review. Uses pending_ships when preloaded.
-  def in_review? = pending_ships.loaded? ? pending_ships.any? : pending_ships.exists?
+  # Shipped and waiting for review. Uses ships_in_review when preloaded.
+  def in_review? = ships_in_review.loaded? ? ships_in_review.any? : ships_in_review.exists?
 
   # What a project needs before it can ship. The page and the server both use
   # this, so the Ship button can't be enabled by editing the HTML. `todo`

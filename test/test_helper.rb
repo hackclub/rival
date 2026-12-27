@@ -98,7 +98,41 @@ module HackatimeProjectsHelper
   end
 end
 
+module TelescreenHelper
+  # Answers Telescreen without the network. The block gets each request as
+  # (method, path, parsed body) and returns [ status, body ]. Yields the requests.
+  def stub_telescreen(answer = ->(*) { [ 200, {} ] }, env: {})
+    requests = []
+    http, allowed = Telescreen.method(:http), Telescreen.method(:allowed_here?)
+    env = { "ROBERT_API_KEY" => "ysws_test", "ROBERT_WEBHOOK_SECRET" => "whsec_test", "ROBERT_SHARED_JUSTIFICATION" => nil }.merge(env)
+    before = ENV.to_h.slice(*env.keys)
+    env.each { |key, value| ENV[key] = value }
+    Telescreen.define_singleton_method(:allowed_here?) { true }
+    Telescreen.define_singleton_method(:http) do |request|
+      asked = [ request.method, request.path.delete_prefix("/api/v1/ysws"), request.body && JSON.parse(request.body) ]
+      requests << asked
+      status, body = answer.call(*asked)
+      response = Net::HTTPResponse::CODE_TO_OBJ.fetch(status.to_s).new("1.1", status.to_s, "")
+      response.define_singleton_method(:body) { body.is_a?(String) ? body : body.to_json }
+      response
+    end
+    yield requests
+  ensure
+    Telescreen.define_singleton_method(:http, http)
+    Telescreen.define_singleton_method(:allowed_here?, allowed)
+    env&.each_key { |key| ENV[key] = before[key] }
+  end
+
+  # A project as Telescreen sends it.
+  def telescreen_project(id = "tele-1", state: "awaiting_review", result: nil, outcome: nil, fields: {}, note: "secret intel", at: "2026-12-27T10:00:00.000Z")
+    { "id" => id, "state" => state,
+      "review" => result && { "result" => result, "note" => note, "fields" => fields, "at" => at },
+      "outcome" => outcome && { "status" => outcome, "reason" => "secret intel", "at" => at } }
+  end
+end
+
 ActiveSupport::TestCase.include HackatimeProjectsHelper
+ActiveSupport::TestCase.include TelescreenHelper
 ActionDispatch::IntegrationTest.include SignInHelper
 ActionDispatch::IntegrationTest.include HackatimeHelper
 ActiveSupport::TestCase.include GithubHelper

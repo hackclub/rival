@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -162,8 +162,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_120000) do
     t.integer "streak_bonus_pawns", default: 0, null: false
     t.text "review_note"
     t.datetime "reviewed_at"
+    t.string "telescreen_project_id"
+    t.datetime "fraud_sent_at"
+    t.string "fraud_result"
+    t.integer "fraud_deduction_seconds"
+    t.text "fraud_note"
+    t.datetime "fraud_decided_at"
+    t.datetime "fraud_checked_at"
     t.index ["project_id"], name: "index_ships_on_project_id"
     t.index ["status"], name: "index_ships_on_status"
+    t.index ["telescreen_project_id"], name: "index_ships_on_telescreen_project_id", unique: true
     t.index ["user_id"], name: "index_ships_on_user_id"
   end
 

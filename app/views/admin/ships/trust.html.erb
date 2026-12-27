@@ -24,7 +24,7 @@
             <%= flag.title %>
             <% if flag.dismissed? %>
               <blockquote class="admin-review__note"><%= flag.dismiss_reason %> (<%= flag.dismissed_by&.display_name || "someone who has left" %>)</blockquote>
-            <% elsif @ship.pending? && flag.dismissable_by?(current_user) %>
+            <% elsif @ship.in_review? && flag.dismissable_by?(current_user) %>
               <%= form_with url: dismiss_flag_admin_ship_path(@ship, flag), method: :patch, class: "admin-review__form",
                     data: { turbo_frame: "_top" } do |form| %>
                 <%= form.label :reason, "Why is it fine for this ship? (staff only)", for: "reason-#{flag.id}", class: "field__label" %>
@@ -36,8 +36,8 @@
           </li>
         <% end %>
       </ul>
-      <% if @ship.pending? && @flags.any? { it.danger? && !it.dismissed? } %>
-        <p>This ship can't go to fraud review until an admin dismisses the red flag. You can still send it back or reject it.</p>
+      <% if @ship.in_review? && @flags.any? { it.danger? && !it.dismissed? } %>
+        <p>This ship can't go any further until an admin dismisses the red flag. You can still send it back or reject it.</p>
       <% end %>
     <% end %>
   </div>

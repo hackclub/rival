@@ -42,6 +42,9 @@ Rails.application.routes.draw do
   # The Hackatime project picker in a project's popup (a lazy Turbo frame).
   get "hackatime/projects" => "hackatime_projects#index", as: :hackatime_projects
 
+  # The Fraud Squad's decisions, from Telescreen (signed).
+  post "integrations/robert/webhook" => "robert_webhooks#create", as: :robert_webhook
+
   namespace :admin do
     root "dashboard#index"
     resources :users, only: %i[ index show ] do
@@ -57,6 +60,7 @@ Rails.application.routes.draw do
       member do
         get :trust
         patch "flags/:flag_id/dismiss", action: :dismiss_flag, as: :dismiss_flag
+        patch :send_to_fraud
         patch :request_changes
         patch :reject
       end

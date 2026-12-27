@@ -386,6 +386,10 @@
 
 .role-pill--reviewer { background: #dbe7ff; }
 .flag--changes_requested { background: #ffeeb0; }
+.flag--fraud_review, .flag--sent_to_fraud, .flag--fraud_reopened { background: #dbe7ff; }
+.flag--fraud_passed, .flag--fraud_reviewed { background: #c9f2d0; }
+.flag--fraud_rejected { background: #ffd6dc; }
+.flag--fraud_refused, .flag--fraud_withdrawn { background: #ffeeb0; }
 
 .admin-review { display: grid; gap: var(--space-4); }
 

@@ -224,6 +224,49 @@ class Admin::ShipsControllerTest < ActionDispatch::IntegrationTest
     assert_not other.flags.sole.dismissed?
   end
 
+  test "a reviewer sends a ship to fraud review, and sees what came back" do
+    @ship.update!(hackatime_projects: [ "a" ])
+    users(:fiona).update_columns(hackatime_uid: "42", hackatime_trust_checked_at: Time.current)
+    sign_in_as sub: @reviewer.hca_id
+    get admin_ship_path(@ship)
+    assert_select "form[action='#{send_to_fraud_admin_ship_path(@ship)}']"
+
+    stub_telescreen { patch send_to_fraud_admin_ship_path(@ship) }
+    assert_redirected_to admin_ships_path
+    assert @ship.reload.fraud_review?
+    get admin_ship_path(@ship)
+    assert_select ".admin-review", text: /On its way to Telescreen/
+    assert_select "textarea", count: 0
+
+    @ship.update!(telescreen_project_id: "tele-1")
+    project = telescreen_project(result: "pass_with_deduction", fields: { "deflateHours" => 0.5 })
+    @ship.apply_fraud_review!(Telescreen.parse(project), as_of: Time.current)
+    get admin_ships_path(status: "fraud_passed")
+    assert_select "tbody tr", count: 1
+    get admin_ship_path(@ship)
+    assert_select ".admin-review", text: /took off\s+30 min, which leaves 1 h/
+    assert_select "form[action='#{reject_admin_ship_path(@ship)}']"
+    assert_select "form[action='#{send_to_fraud_admin_ship_path(@ship)}']", count: 0
+    assert_no_match(/secret intel/, response.body)
+  end
+
+  test "makers see neither the fraud review nor its result, even as reviewers" do
+    @ship.update!(status: "fraud_review", fraud_sent_at: Time.current, telescreen_project_id: "tele-1")
+    @ship.apply_fraud_review!(Telescreen.parse(telescreen_project(result: "could_not_review")), as_of: Time.current)
+    sign_in_as sub: users(:fiona).hca_id
+    patch send_to_fraud_admin_ship_path(@ship)
+    assert_response :not_found
+    get projects_path
+    assert_select ".project-card__badge", text: "In review"
+    assert_no_match(/fraud/i, response.body)
+
+    users(:fiona).grant_role!(:reviewer)
+    get admin_ship_path(@ship)
+    assert_select ".admin-subtitle", text: "Fraud review", count: 0
+    assert_select ".flag--fraud_reviewed", count: 0
+    assert_no_match(/couldn.t check it/, response.body)
+  end
+
   private
 
   # Answers Hackatime.trust_level with a level, or raises an error class.

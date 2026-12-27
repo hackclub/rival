@@ -35,7 +35,7 @@ class Goal
   # they come on top of the hours, once those are shipped and reviewed.
   def streak_bonus_on_the_way
     unshipped = user.daily_activities.unpaid.where(day: ...user.today).sum("seconds * (multiplier - 1)") / 3600
-    unshipped.floor + user.ships.pending.sum(:streak_bonus_pawns)
+    unshipped.floor + user.ships.in_review.sum(:streak_bonus_pawns)
   end
 
   # The next prize up, offered only once this one is reached.
