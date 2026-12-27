@@ -1,0 +1,75 @@
+<%# locals: (card:) -%>
+<% description = "Guide the snake yourself, or watch the bot chase apples." %>
+
+<% controls = capture do %>
+  <dl class="game-card__stats">
+    <div class="game-card__stat">
+      <dt>Apples</dt>
+      <dd data-snake-game-target="score">0</dd>
+    </div>
+    <div class="game-card__stat">
+      <dt>Length</dt>
+      <dd data-snake-game-target="length">3</dd>
+    </div>
+    <div class="game-card__stat">
+      <dt>Best</dt>
+      <dd data-snake-game-target="best">0</dd>
+    </div>
+  </dl>
+
+  <p class="game-card__status" data-snake-game-target="status" data-state="paused">
+    <span class="game-card__status-dot" aria-hidden="true"></span>
+    <span data-snake-game-target="statusText">Ready when you are.</span>
+  </p>
+
+  <fieldset class="segmented">
+    <legend class="segmented__legend">Speed</legend>
+    <div class="segmented__options">
+      <% { "1" => "1×", "2" => "2×", "4" => "4×", "max" => "Max" }.each do |value, label| %>
+        <label class="segmented__option">
+          <input type="radio" class="segmented__input" name="snake-game-speed" value="<%= value %>"
+                 data-action="change->snake-game#setSpeed" <%= "checked" if value == "2" %>>
+          <span class="segmented__label"><%= label %></span>
+        </label>
+      <% end %>
+    </div>
+  </fieldset>
+
+  <div class="game-card__actions">
+    <button type="button" class="btn btn--sm" data-snake-game-target="pause" data-action="snake-game#togglePause">Pause</button>
+    <button type="button" class="btn btn--sm" data-action="snake-game#restart">Restart</button>
+  </div>
+
+  <div class="game-card__actions">
+    <button type="button" class="btn btn--sm" data-snake-game-target="modeButton" data-action="snake-game#setMode">Play myself</button>
+  </div>
+
+  <div class="snake__dpad" role="group" aria-label="Snake direction controls" data-snake-game-target="dpad" hidden>
+    <span></span>
+    <button type="button" class="btn btn--sm" aria-label="Move up" data-direction="up" data-action="snake-game#move">↑</button>
+    <span></span>
+    <button type="button" class="btn btn--sm" aria-label="Move left" data-direction="left" data-action="snake-game#move">←</button>
+    <button type="button" class="btn btn--sm" aria-label="Move down" data-direction="down" data-action="snake-game#move">↓</button>
+    <button type="button" class="btn btn--sm" aria-label="Move right" data-direction="right" data-action="snake-game#move">→</button>
+  </div>
+<% end %>
+
+<%= render layout: "shared/game_card",
+           locals: { controller: "snake-game", title: card.label, description:, controls:,
+                     data: { action: "visibilitychange@document->snake-game#sync card-deck:change@window->snake-game#sync keydown@window->snake-game#keyDown" } } do %>
+  <div class="snake">
+    <div class="snake__board">
+      <div class="snake__grid" role="img" aria-label="Snake board, 8 by 8" data-snake-game-target="board">
+        <div class="snake__cells" data-snake-game-target="cells">
+          <% 64.times do %><span class="snake__cell"></span><% end %>
+        </div>
+      </div>
+
+      <div class="snake__overlay" data-snake-game-target="overlay" hidden>
+        <p class="snake__overlay-title" data-snake-game-target="overlayTitle">Game over</p>
+        <p class="snake__overlay-text" data-snake-game-target="overlayText"></p>
+        <button type="button" class="btn btn--sm btn--primary" data-action="snake-game#restart">Play again</button>
+      </div>
+    </div>
+  </div>
+<% end %>
