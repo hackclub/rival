@@ -110,7 +110,9 @@ class ShipReviewTest < ActiveSupport::TestCase
 
   test "a ship sent back doesn't count as shipped for a lock-in" do
     week = Standings.current_week_start
-    lock_in = travel_to(week.in_time_zone("UTC") + 1.hour) { LockIn.lock!(user: @maker, project_id: @project.id, target_hours: 20) }
+    lock_in = LockIn.new(user: @maker, project: @project, target_hours: 20, bonus_pawns: 8, week_start: week, locked_on: week,
+                         created_at: week.in_time_zone("UTC") + 1.hour)
+    lock_in.save!(validate: false) # made before it shipped
     lock_in.project.ships.update_all(created_at: week.in_time_zone("UTC") + 2.hours)
     assert lock_in.reload.shipped?
 

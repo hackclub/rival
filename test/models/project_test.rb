@@ -84,21 +84,21 @@ class ProjectTest < ActiveSupport::TestCase
 
   test "cover images must really be PNG, JPEG or WEBP" do
     stub_github(:public) do
-      assert new_project(cover_image: upload("cover.png")).valid?
-      assert new_project(cover_image: upload("cover.webp", "image/webp")).valid?
+      assert new_project(screenshot: upload("cover.png")).valid?
+      assert new_project(screenshot: upload("cover.webp", "image/webp")).valid?
 
-      project = new_project(cover_image: upload("not-an-image.png"))
+      project = new_project(screenshot: upload("not-an-image.png"))
       assert_not project.valid?
-      assert_equal [ "must be a PNG, JPEG or WEBP image" ], project.errors[:cover_image]
+      assert_equal [ "must be a PNG, JPEG or WEBP image" ], project.errors[:screenshot]
     end
   end
 
   test "cover images can be at most 10MB" do
     stub_github(:public) do
-      project = new_project(cover_image: upload("cover.png"))
-      project.cover_image.blob.byte_size = Project::COVER_MAX_SIZE + 1
+      project = new_project(screenshot: upload("cover.png"))
+      project.screenshot.blob.byte_size = Project::SCREENSHOT_MAX_SIZE + 1
       assert_not project.valid?
-      assert_match "10 MB or smaller", project.errors[:cover_image].first
+      assert_match "10 MB or smaller", project.errors[:screenshot].first
     end
   end
 
@@ -111,7 +111,7 @@ class ProjectTest < ActiveSupport::TestCase
   end
 
   test "cover variants are resized to fit and never cropped" do
-    variants = Project.reflect_on_attachment(:cover_image).named_variants
+    variants = Project.reflect_on_attachment(:screenshot).named_variants
 
     variants.each_value do |variant|
       assert_equal [ :resize_to_limit, :format ], variant.transformations.keys, "no resize_to_fill"

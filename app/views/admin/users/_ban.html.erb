@@ -1,0 +1,18 @@
+<%# locals: (user:) -%>
+<%# Banning someone, or letting them back (User#ban!). Admins can't be banned. %>
+<% if user.banned? %>
+  <p>
+    <span class="flag flag--rejected">Banned</span>
+    by <%= user.banned_by&.name || "someone who has left" %>, <%= time_tag user.banned_at, user.banned_at.to_fs(:long) %>
+  </p>
+  <blockquote class="admin-review__note"><%= user.ban_reason %></blockquote>
+  <%= button_to "Unban", unban_admin_user_path(user), method: :patch, class: "btn btn--sm", form_class: "admin-user__mute",
+        data: { turbo_confirm: "Let #{user.name} use Rival again?" } %>
+<% else %>
+  <%= form_with url: ban_admin_user_path(user), method: :patch, class: "admin-review__form" do |form| %>
+    <p>They can't use Rival, their waiting orders are rejected and refunded, and nothing of theirs can be approved. You can undo it, but not the rejected orders.</p>
+    <%= form.label :reason, "Why? (only admins see this)", for: "ban-reason", class: "field__label" %>
+    <%= form.text_field :reason, id: "ban-reason", required: true, maxlength: User::BAN_REASON_MAX_LENGTH, class: "field__input", autocomplete: "off" %>
+    <%= form.submit "Ban", class: "btn btn--danger-solid btn--sm", data: { turbo_confirm: "Ban #{user.name} from Rival?" } %>
+  <% end %>
+<% end %>

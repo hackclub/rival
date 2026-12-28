@@ -7,9 +7,9 @@ class ImageVariantsTest < ActiveSupport::TestCase
     item = ShopItem.create!(name: "Pi", description: "A computer.", price: 4, category: "hardware",
                             image: cover)
     project = projects(:knight_rider)
-    project.cover_image.attach(cover)
+    project.screenshot.attach(cover)
 
-    { item.image => { card: 640 }, project.cover_image => { card: 800, hero: 1600 } }.each do |attachment, variants|
+    { item.image => { card: 640 }, project.screenshot => { card: 800, hero: 1600 } }.each do |attachment, variants|
       variants.each do |name, limit|
         variant = attachment.variant(name).processed
         assert_equal "image/webp", variant.image.blob.content_type, "#{name} variant"

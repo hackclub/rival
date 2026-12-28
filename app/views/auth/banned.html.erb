@@ -1,0 +1,9 @@
+<% content_for :title, "Account banned · Rival" %>
+
+<section class="auth-failure" aria-labelledby="auth-failure-title">
+  <div class="container auth-failure__inner">
+    <h1 class="auth-failure__title" id="auth-failure-title">Game over.</h1>
+    <p class="auth-failure__message" role="alert">Your account is banned from Rival. If you think that's a mistake, ask in #rival.</p>
+    <%= button_to "Sign out", logout_path, method: :delete, class: "btn btn--primary" %>
+  </div>
+</section>

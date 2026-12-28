@@ -160,6 +160,15 @@ class ShipFraudReviewTest < ActiveSupport::TestCase
     assert_not @ship.fraud_rejected?
   end
 
+  test "sending it back after a pass records nothing on Telescreen" do
+    sent!
+    apply result: "pass"
+    assert_no_enqueued_jobs only: RecordTelescreenOutcomeJob do
+      @ship.request_changes!(@reviewer, note: "Fix the demo.")
+    end
+    assert @ship.changes_requested?
+  end
+
   test "a ship decided before fraud review isn't on Telescreen to close" do
     @ship.reject!(@reviewer, note: "No.")
     assert_no_enqueued_jobs only: RecordTelescreenOutcomeJob

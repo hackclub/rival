@@ -65,7 +65,7 @@
     Now tell people <strong>what you're making</strong>. A sentence or two is plenty: which game, and how your bot plays it.
   </template>
   <template data-line="form-create" data-hint="click Create project">
-    That's all for now! The repo, cover and demo can wait. Hit <strong>Create project</strong> when you're ready.
+    That's all for now! The repo, screenshot and demo can wait. Hit <strong>Create project</strong> when you're ready.
   </template>
 
   <%# After it's made: Hackatime (asked, never forced), then the project %>
@@ -90,7 +90,7 @@
     No problem! Every hour since <%= Hackatime::START_DATE.to_fs(:long) %> counts, whenever you link it. The <strong>Link</strong> button lives right here.
   </template>
   <template data-line="created-ship">
-    To <strong>ship</strong> it, it needs a GitHub repo, a cover, a demo and some hours.
+    To <strong>ship</strong> it, it needs a GitHub repo, a screenshot, a demo and some hours.
     No rush: fill them in as you build, then hit <strong>Ship!</strong>
   </template>
   <template data-line="go-shop" data-hint="click Shop">
@@ -173,7 +173,7 @@
   </template>
   <template data-line="lock-in">
     Feeling brave? <strong>Lock in</strong> a week: promise up to <%= LockIn::TIERS.keys.max %> hours on one project and ship it by Sunday,
-    and you get up to <strong>+<%= LockIn::TIERS.values.max %> bonus pawns</strong>. Miss and you lose nothing, but no take-backs once it's locked!
+    and you get up to <strong>+<%= LockIn::TIERS.values.max %> bonus pawns</strong> once your ship is approved. Miss and you lose nothing, but no take-backs once it's locked!
   </template>
   <template data-line="done" data-next="let's go!">
     With that, you're all set. I can't wait to see what you build...

@@ -24,7 +24,7 @@
               <td class="admin-table__id"><%= user.id %></td>
               <td><%= link_to user.name || "(no name)", admin_user_path(user), class: "admin-table__link" %></td>
               <td class="admin-table__email"><%= user.email %></td>
-              <td><%= render "admin/users/roles", user: user %></td>
+              <td><%= render "admin/users/roles", user: user %><% if user.banned? %> <span class="flag flag--rejected">Banned</span><% end %></td>
               <td><%= time_tag user.created_at, user.created_at.to_date.to_fs(:long) %></td>
             </tr>
           <% end %>

@@ -44,7 +44,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
   test "each card opens its own popup, filled in, with no clashing ids" do
     sign_in_as sub: users(:fiona).hca_id
     project = projects(:knight_rider)
-    project.cover_image.attach(fixture_file_upload("cover.png", "image/png"))
+    project.screenshot.attach(fixture_file_upload("cover.png", "image/png"))
     id = "project_#{project.id}"
 
     get projects_path
@@ -56,7 +56,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
         assert_select "form##{id}_form[action='#{project_path(project)}'] input[name=_method][value=patch]", count: 1
         assert_select "##{id}_project_name[value='Knight Rider']"
         assert_select "##{id}_project_repo_url[value='https://github.com/fiona/knight-rider']"
-        assert_select "img.cover-drop__preview[alt='Current cover'][src][loading=lazy]:not([hidden])"
+        assert_select "img.cover-drop__preview[alt='Current screenshot'][src][loading=lazy]:not([hidden])"
         assert_select ".hackatime-slot", text: /Hackatime counts the time you spend coding.*since December 1, 2026 counts/m
         assert_select ".hackatime-slot a[href='#{new_hackatime_link_path(project: project.id)}'][data-onboarding=hackatime-link]", text: "Link"
         assert_select "button[type=submit][form=#{id}_form]", text: "Save"
@@ -110,13 +110,13 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
 
     post projects_path, params: valid_params(
       repo_url: "github.com/fiona/snake.git", demo_url: "https://snake.example.com",
-      cover_image: fixture_file_upload("cover.png", "image/png"))
+      screenshot: fixture_file_upload("cover.png", "image/png"))
 
     project = users(:fiona).projects.order(:id).last
     assert_equal "Snake Charmer", project.name
     assert_nil project.repo_url
     assert_nil project.demo_url
-    assert_not project.cover_image.attached?
+    assert_not project.screenshot.attached?
   end
 
   test "the Hackatime popup is only for their own projects, and only while Hackatime isn't linked" do
@@ -140,7 +140,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to projects_path(project: project.id)
     follow_redirect!
     assert_select "#project_#{project.id}_note",
-                  text: /Finish the requirements before shipping: add its GitHub repo, add a cover image, add a demo link/
+                  text: /Finish the requirements before shipping: add its GitHub repo, add a screenshot, add a demo link/
     assert_select "li[data-dialog-open-value=true]" do
       assert_select "dialog [role=status]", text: /Snake Charmer is ready/
       assert_select "turbo-frame#project_#{project.id}_hackatime[loading=lazy][src='#{hackatime_projects_path(project: project.id)}']"
@@ -232,25 +232,25 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as sub: users(:fiona).hca_id
     project = projects(:knight_rider)
 
-    patch project_path(project), params: { project: { cover_image: fixture_file_upload("cover.png", "image/png") } }
-    assert project.reload.cover_image.attached?
-    first_blob = project.cover_image.blob
+    patch project_path(project), params: { project: { screenshot: fixture_file_upload("cover.png", "image/png") } }
+    assert project.reload.screenshot.attached?
+    first_blob = project.screenshot.blob
 
-    patch project_path(project), params: { project: { cover_image: fixture_file_upload("cover.webp", "image/webp") } }
-    assert_equal "image/webp", project.reload.cover_image.blob.content_type
-    assert_not_equal first_blob, project.cover_image.blob
+    patch project_path(project), params: { project: { screenshot: fixture_file_upload("cover.webp", "image/webp") } }
+    assert_equal "image/webp", project.reload.screenshot.blob.content_type
+    assert_not_equal first_blob, project.screenshot.blob
   end
 
   test "a bad cover image is rejected and the old one kept" do
     sign_in_as sub: users(:fiona).hca_id
     project = projects(:knight_rider)
-    project.cover_image.attach(fixture_file_upload("cover.png", "image/png"))
-    blob = project.cover_image.blob
+    project.screenshot.attach(fixture_file_upload("cover.png", "image/png"))
+    blob = project.screenshot.blob
 
-    patch project_path(project), params: { project: { cover_image: fixture_file_upload("not-an-image.png", "image/png") } }
+    patch project_path(project), params: { project: { screenshot: fixture_file_upload("not-an-image.png", "image/png") } }
 
     assert_response :unprocessable_content
-    assert_equal blob, project.reload.cover_image.blob
+    assert_equal blob, project.reload.screenshot.blob
     assert_select "#project_#{project.id}_cover_error", text: /must be a PNG, JPEG or WEBP/
   end
 
@@ -279,10 +279,24 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".projects__lede", text: /You have 0 projects/
   end
 
+  test "an approved ship mentions saved minutes only when there are some" do
+    project = projects(:knight_rider)
+    Ship.create!(user: users(:fiona), project:, name: "Bot", description: "B", repo_url: "https://github.com/a/b", demo_url: "https://x.com",
+                 hackatime_seconds: 5400, status: "approved", approved_seconds: 5400, hour_pawns: 2)
+    sign_in_as
+    get projects_path
+    assert_select ".project-dialog__note", /You got 2 pawns/
+    assert_select ".project-dialog__note", text: /saved toward/, count: 0
+
+    users(:fiona).update_columns(pawn_seconds_carry: 1800)
+    get projects_path
+    assert_select ".project-dialog__note", /30 min saved toward your next one/
+  end
+
   test "deleting a project removes its cover image too" do
     sign_in_as sub: users(:fiona).hca_id
     project = projects(:knight_rider)
-    project.cover_image.attach(fixture_file_upload("cover.png", "image/png"))
+    project.screenshot.attach(fixture_file_upload("cover.png", "image/png"))
 
     assert_enqueued_with(job: ActiveStorage::PurgeJob) { delete project_path(project) }
   end
@@ -322,7 +336,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".ship-check", count: 0
     assert_select "button:not([disabled])[data-action='reveal#show']", text: /Ship!/
     assert_select "##{id}_note [data-reveal-target=default]", text: /Shipping sends it for review/
-    assert_select "##{id}_note [data-reveal-target=extra][hidden]", text: /Finish the requirements before shipping: add a cover image and link Hackatime and pick its projects\./
+    assert_select "##{id}_note [data-reveal-target=extra][hidden]", text: /Finish the requirements before shipping: add a screenshot and link Hackatime and pick its projects\./
     assert_select "dialog[aria-labelledby=ship_#{id}_title]", count: 0
   end
 
@@ -444,7 +458,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
     end
 
     # And shipping checks again, whatever got saved.
-    second.cover_image.attach(fixture_file_upload("cover.png", "image/png"))
+    second.screenshot.attach(fixture_file_upload("cover.png", "image/png"))
     second.update_columns(hackatime_projects: %w[ knight-rider ], repo_url: project.repo_url, demo_url: project.demo_url)
     stub_hackatime_projects([ [ "knight-rider", 7_200 ] ]) do
       assert_no_difference -> { Ship.count } do
@@ -558,7 +572,7 @@ class ProjectsControllerTest < ActionDispatch::IntegrationTest
   def ready_project
     link_hackatime!(users(:fiona))
     projects(:knight_rider).tap do |project|
-      project.cover_image.attach(fixture_file_upload("cover.png", "image/png"))
+      project.screenshot.attach(fixture_file_upload("cover.png", "image/png"))
       project.update_columns(hackatime_projects: %w[ knight-rider knight-rider-web ])
     end
   end

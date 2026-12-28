@@ -98,9 +98,7 @@ class UnifiedTest < ActiveSupport::TestCase
       Unified.sync!(@ship)
       row = records.values.sole
       assert_equal row["id"] || records.keys.sole, @ship.reload.airtable_record_id
-      assert_equal @ship.airtable_record_id, row[Unified::RECORD_ID]
-      assert row[Unified::LAST_UPDATED].present?
-      assert_nil row[Unified::FIRST_SUBMITTED], "nothing's been ticked yet, so not submitted"
+      assert_nil row["Automation - YSWS Record ID"], "Airtable's own automation fills those, not us"
     end
   end
 

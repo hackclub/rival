@@ -10,9 +10,6 @@
 # sends them. The row's Airtable ID and the times are written back to it.
 module Unified
   KEY = "Submission Key".freeze
-  RECORD_ID = "Automation - YSWS Record ID".freeze
-  FIRST_SUBMITTED = "Automation - First Submitted At".freeze
-  LAST_UPDATED = "Automation - Last Updated At".freeze
   SUBMIT = "Automation - Submit to Unified YSWS".freeze
   NEEDED = [ "Address (Line 1)", "City", "ZIP / Postal Code", "Country", "Birthday" ].freeze
   APPROVAL_FIELDS = [
@@ -38,15 +35,14 @@ module Unified
     submit = submit_enabled? && submittable?(ship) && NEEDED.all? { record["fields"][it].to_s.strip.present? }
     changes = {}
     changes[SUBMIT] = submit if submit_enabled? && record["fields"][SUBMIT].present? != submit
-    changes[RECORD_ID] = record["id"] if record["fields"][RECORD_ID] != record["id"]
     Airtable.update(record["id"], changes) if changes.any?
     ship.update_columns(airtable_record_id: record["id"], airtable_synced_at: started,
                         airtable_submitted_at: (ship.airtable_submitted_at || started if submit))
   end
 
   # Unified only takes people Hack Club Auth says are eligible (not verified yet
-  # isn't enough), and nothing with an open red flag.
-  def submittable?(ship) = ship.approved? && ship.user.ysws_eligible? && !ship.user.ysws_ineligible? && !ship.held?
+  # isn't enough), and nothing with an open red flag or from someone we've banned.
+  def submittable?(ship) = ship.approved? && !ship.user.banned? && ship.user.ysws_eligible? && !ship.user.ysws_ineligible? && !ship.held?
 
   # Decided ships it hasn't got, or not since they changed, and approved ones
   # still waiting to be ticked.
@@ -75,9 +71,6 @@ module Unified
       **screenshot(ship),
       **personal(user),
       **(ship.approved? ? approval(ship) : APPROVAL_FIELDS.index_with(nil)),
-      RECORD_ID => ship.airtable_record_id,
-      FIRST_SUBMITTED => ship.airtable_submitted_at,
-      LAST_UPDATED => Time.current,
       "Rejected" => ship.rejected?,
       "Rejection Reason" => (ship.review_note if ship.rejected?)
     }
@@ -112,13 +105,13 @@ module Unified
     APPROVAL_FIELDS.zip([ granted, justification, review&.note, deflation ]).to_h
   end
 
-  # Its cover, which Airtable fetches from us, so only where it can reach us.
+  # Its screenshot, which Airtable fetches from us, so only where it can reach us.
   def screenshot(ship)
-    cover = ship.project&.cover_image
-    return {} unless Rails.env.production? && cover&.attached?
+    image = ship.project&.screenshot
+    return {} unless Rails.env.production? && image&.attached?
 
-    url = Rails.application.routes.url_helpers.rails_storage_proxy_url(cover, host: URI(Program::URL).host, protocol: "https")
-    { "Screenshot" => [ { url:, filename: cover.filename.to_s } ] }
+    url = Rails.application.routes.url_helpers.rails_storage_proxy_url(image, host: URI(Program::URL).host, protocol: "https")
+    { "Screenshot" => [ { url:, filename: image.filename.to_s } ] }
   end
 
   def hackatime_ranges(ship)

@@ -1,6 +1,6 @@
 <%# locals: (project:, saved: project, show_flash: false) -%>
 <%# A project's popup: its form, what's left before shipping, and delete /
-    save / ship. `saved` is the project as stored, for the title, cover and
+    save / ship. `saved` is the project as stored, for the title, screenshot and
     checklist; `project` may hold changes the server just rejected. Creating
     a project uses the same popup with just the name: the rest is filled in
     once it exists. `show_flash` repeats the
@@ -11,7 +11,7 @@
 <% shipped = editing && saved.shipped? %>
 <% id = dom_id(saved) %>
 <% form_id = "#{id}_form" %>
-<% current_cover = url_for(saved.cover_image.variant(:card)) if editing && saved.cover_image.attached? %>
+<% current_cover = url_for(saved.screenshot.variant(:card)) if editing && saved.screenshot.attached? %>
 <dialog class="modal<%= " modal--wide" if editing %>" data-dialog-target="dialog" aria-labelledby="<%= id %>_title"
         data-action="click->dialog#closeOnBackdrop">
   <div class="modal__panel">
@@ -31,7 +31,7 @@
                           project_ideas_ideas_value: (ProjectIdeas::GAMES.to_json unless editing) } do |f| %>
       <% if project.errors.any? %>
         <p class="project-form__summary" role="alert">
-          Almost! Fix the <%= "field".pluralize(project.errors.attribute_names.size) %> marked below<%= " and pick your cover image again" if project.errors.exclude?(:cover_image) && project.attachment_changes.key?("cover_image") %>.
+          Almost! Fix the <%= "field".pluralize(project.errors.attribute_names.size) %> marked below<%= " and pick your screenshot again" if project.errors.exclude?(:screenshot) && project.attachment_changes.key?("screenshot") %>.
         </p>
       <% end %>
 
@@ -63,28 +63,28 @@
 
         <div class="project-form__column">
           <div class="field" data-onboarding="cover">
-            <span class="field__label" id="<%= id %>_cover_label">Cover Image</span>
+            <span class="field__label" id="<%= id %>_cover_label">Screenshot</span>
             <label class="cover-drop<%= " cover-drop--filled" if current_cover %>" data-cover-upload-target="drop">
-              <%= f.file_field :cover_image,
-                    accept: Project::COVER_CONTENT_TYPES.join(","),
+              <%= f.file_field :screenshot,
+                    accept: Project::SCREENSHOT_CONTENT_TYPES.join(","),
                     class: "cover-drop__input",
                     aria: { labelledby: "#{id}_cover_label", describedby: "#{id}_cover_hint #{id}_cover_error" },
                     data: { cover_upload_target: "input", action: "cover-upload#preview",
-                            max_size: Project::COVER_MAX_SIZE, types: Project::COVER_CONTENT_TYPES.join(",") } %>
-              <%# Lazy, so popups that are never opened don't fetch their covers. %>
-              <%= tag.img class: "cover-drop__preview", alt: "Current cover", src: current_cover, hidden: current_cover.nil?,
+                            max_size: Project::SCREENSHOT_MAX_SIZE, types: Project::SCREENSHOT_CONTENT_TYPES.join(",") } %>
+              <%# Lazy, so popups that are never opened don't fetch their screenshots. %>
+              <%= tag.img class: "cover-drop__preview", alt: "Current screenshot", src: current_cover, hidden: current_cover.nil?,
                     loading: "lazy", decoding: "async", data: { cover_upload_target: "preview" } %>
               <span class="cover-drop__prompt" data-cover-upload-target="prompt" <%= "hidden" if current_cover %>>
                 <span class="cover-drop__icon" aria-hidden="true">↑</span>
-                <span>Drop a screenshot or <u>browse</u></span>
+                <span>Drop an image or <u>browse</u></span>
               </span>
             </label>
             <p class="field__hint" id="<%= id %>_cover_hint">
-              The first thing people see. PNG, JPEG or WEBP, up to <%= number_to_human_size(Project::COVER_MAX_SIZE) %>.
+              The first thing people see. PNG, JPEG or WEBP, up to <%= number_to_human_size(Project::SCREENSHOT_MAX_SIZE) %>.
               <%= current_cover ? "Choose another to replace it." : "You can add it later." %>
             </p>
-            <p class="field__error" id="<%= id %>_cover_error" data-cover-upload-target="error" <%= "hidden" if project.errors[:cover_image].none? %>>
-              <%= project.errors.full_messages_for(:cover_image).first %>
+            <p class="field__error" id="<%= id %>_cover_error" data-cover-upload-target="error" <%= "hidden" if project.errors[:screenshot].none? %>>
+              <%= project.errors.full_messages_for(:screenshot).first %>
             </p>
           </div>
 
@@ -140,7 +140,7 @@
         <div class="new-project__later">
           <span class="new-project__later-label">Later, before you ship</span>
           <ul class="new-project__steps">
-            <% [ "GitHub repo", "Cover", "Demo" ].each do |step| %>
+            <% [ "GitHub repo", "Screenshot", "Demo" ].each do |step| %>
               <li><%= step %></li>
             <% end %>
           </ul>
@@ -206,6 +206,9 @@
           Shipped! It's in review with the time Hackatime had for it then, and can't be changed now.
         <% elsif latest_ship&.approved? %>
           Approved for <%= hackatime_duration(latest_ship.approved_seconds) %>! You got <%= pluralize(latest_ship.pawns, "pawn") %><%= ", #{latest_ship.streak_bonus_pawns} of them for your streak" if latest_ship.streak_bonus_pawns.positive? %>.
+          <% lock_in_pawns = saved.lock_ins.sum { it.paid_pawns.to_i } %>
+          <% if lock_in_pawns.positive? %>Locking in got you <%= lock_in_pawns %> more.<% end %>
+          <% if current_user.pawn_seconds_carry >= 60 %>A pawn is a full hour: you have <%= hackatime_duration(current_user.pawn_seconds_carry) %> saved toward your next one.<% end %>
         <% elsif latest_ship&.rejected? %>
           It can't be changed or shipped again. Ask in #rival if you have questions.
         <% elsif shipped %>

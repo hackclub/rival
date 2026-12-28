@@ -4,6 +4,6 @@ class Admin::ProjectsController < Admin::BaseController
   end
 
   def show
-    @project = Project.includes(:user).with_attached_cover_image.find(params[:id])
+    @project = Project.includes(:user).with_attached_screenshot.find(params[:id])
   end
 end

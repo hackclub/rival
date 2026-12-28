@@ -72,4 +72,22 @@ module StreaksHelper
     { counted: :done, counted_today: :done, rested: :rest, today: :today,
       stepped_down: :missed, missed: :empty }.fetch(day.state)
   end
+
+  # When this week's lock-in pays, after its "+15 pawns".
+  def lock_in_pays_when(lock_in)
+    if lock_in.settled? then lock_in.met? ? " paid" : " missed"
+    elsif lock_in.pays_on_approval? then " once your ship is approved"
+    end
+  end
+
+  # How its shipping is going, on this week's lock-in.
+  def lock_in_ship_status(lock_in)
+    ship = lock_in.project&.latest_ship if lock_in.shipped_in_time?
+    if ship.nil? then "not shipped yet"
+    elsif ship.approved? then "approved ✓"
+    elsif ship.changes_requested? then "sent back for changes"
+    elsif ship.rejected? then "not approved"
+    else "shipped ✓, in review"
+    end
+  end
 end

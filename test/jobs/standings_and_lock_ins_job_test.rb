@@ -24,4 +24,18 @@ class StandingsAndLockInsJobTest < ActiveJob::TestCase
   ensure
     ActivitySync.define_singleton_method(:call, original)
   end
+
+  test "one judged and waiting for its review doesn't ask Hackatime again" do
+    projects(:knight_rider).update_columns(hackatime_projects: [ "bot" ])
+    lock_in = LockIn.lock!(user: users(:fiona), project_id: projects(:knight_rider).id, target_hours: 20)
+    lock_in.update!(seconds: 20 * 3600)
+    Ship.create!(user: lock_in.user, project: lock_in.project, name: "Bot", description: "B", repo_url: "https://github.com/a/b", demo_url: "https://x.com")
+    original = ActivitySync.method(:call)
+    ActivitySync.define_singleton_method(:call) { |*, **| raise "asked Hackatime" }
+
+    travel_to(lock_in.ends_at + 3.days) { SettleLockInsJob.perform_now }
+    assert_not lock_in.reload.settled?
+  ensure
+    ActivitySync.define_singleton_method(:call, original)
+  end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_130200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -70,6 +70,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
     t.integer "seconds"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "pays_on_approval", default: true, null: false
     t.index ["project_id"], name: "index_lock_ins_on_project_id"
     t.index ["settled_at"], name: "index_lock_ins_on_settled_at"
     t.index ["user_id", "week_start"], name: "index_lock_ins_on_user_id_and_week_start", unique: true
@@ -176,6 +177,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
     t.string "airtable_record_id"
     t.datetime "airtable_synced_at"
     t.datetime "airtable_submitted_at"
+    t.integer "hour_pawns"
     t.index ["project_id"], name: "index_ships_on_project_id"
     t.index ["status"], name: "index_ships_on_status"
     t.index ["telescreen_project_id"], name: "index_ships_on_telescreen_project_id", unique: true
@@ -409,6 +411,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
     t.text "phone_number"
     t.text "birthdate"
     t.datetime "hackatime_trust_checked_at"
+    t.integer "pawn_seconds_carry", default: 0, null: false
+    t.datetime "banned_at"
+    t.string "ban_reason"
+    t.bigint "banned_by_id"
+    t.index ["banned_by_id"], name: "index_users_on_banned_by_id"
     t.index ["email"], name: "index_users_on_email"
     t.index ["goal_shop_item_id"], name: "index_users_on_goal_shop_item_id"
     t.index ["granted_roles"], name: "index_users_on_granted_roles", using: :gin
@@ -447,4 +454,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "standings_awards", "users"
   add_foreign_key "users", "shop_items", column: "goal_shop_item_id", on_delete: :nullify
+  add_foreign_key "users", "users", column: "banned_by_id", on_delete: :nullify
 end

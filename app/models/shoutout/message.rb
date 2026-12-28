@@ -76,7 +76,7 @@ class Shoutout::Message
 
   def image? = @image_url.present?
 
-  # Block Kit: the words, then for a ship its description, cover and links.
+  # Block Kit: the words, then for a ship its description, screenshot and links.
   def blocks(image: true)
     blocks = [ section(@body) ]
     blocks << section(@details) if @details
@@ -112,8 +112,8 @@ class Shoutout::Message
     description = ship.description.squish.truncate(DESCRIPTION_MAX)
     @details = "> #{Slack.escape(description)}" if description.present?
     @links = "#{Slack.link(ship.demo_url, "▶ Play it")}   ·   #{Slack.link(ship.repo_url, "See the code")}"
-    @image_url = cover_url(ship.project)
-    @image_alt = "#{ship.name}'s cover".first(2_000)
+    @image_url = screenshot_url(ship.project)
+    @image_alt = "#{ship.name}'s screenshot".first(2_000)
     true
   end
 
@@ -167,15 +167,15 @@ class Shoutout::Message
 
   def gap_words(seconds) = seconds < 60 ? "a whisker" : duration(seconds)
 
-  # A public link to the project's cover, sized and made for Slack (which
+  # A public link to the project's screenshot, sized and made for Slack (which
   # can't show WebP), or nil without one. Through the app, so it doesn't expire.
-  def cover_url(project)
-    return unless project&.cover_image&.attached?
+  def screenshot_url(project)
+    return unless project&.screenshot&.attached?
 
-    variant = project.cover_image.variant(:slack).processed
+    variant = project.screenshot.variant(:slack).processed
     Rails.application.routes.url_helpers.rails_storage_proxy_url(variant, host: URI(Program::URL).host, protocol: "https")
   rescue StandardError => e
-    Rails.logger.warn("[shoutout] no cover for project #{project&.id}: #{e.class}")
+    Rails.logger.warn("[shoutout] no screenshot for project #{project&.id}: #{e.class}")
     nil
   end
 end

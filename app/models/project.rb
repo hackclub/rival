@@ -1,8 +1,8 @@
 class Project < ApplicationRecord
   include AcceptableImage
 
-  COVER_CONTENT_TYPES = AcceptableImage::CONTENT_TYPES
-  COVER_MAX_SIZE = AcceptableImage::MAX_SIZE
+  SCREENSHOT_CONTENT_TYPES = AcceptableImage::CONTENT_TYPES
+  SCREENSHOT_MAX_SIZE = AcceptableImage::MAX_SIZE
   NAME_MAX_LENGTH = 80
   DESCRIPTION_MAX_LENGTH = 2_000
   HACKATIME_PROJECTS_MAX = 20
@@ -16,7 +16,9 @@ class Project < ApplicationRecord
   # Not counting one sent back for changes (Ship.standing).
   has_many :standing_ships, -> { standing }, class_name: "Ship", inverse_of: :project
 
-  has_one_attached :cover_image do |attachable|
+  has_many :lock_ins, dependent: :nullify
+
+  has_one_attached :screenshot do |attachable|
     # Resized to fit, never cropped: screenshots come in every shape and
     # people need to see all of theirs.
     attachable.variant :card, resize_to_limit: [ 800, 450 ], format: :webp
@@ -36,7 +38,7 @@ class Project < ApplicationRecord
   validates :description, presence: true, length: { maximum: DESCRIPTION_MAX_LENGTH }
   validate :repo_url_is_a_public_github_repo, if: -> { repo_url.present? && will_save_change_to_repo_url? }
   validate :demo_url_is_a_web_address, if: -> { demo_url.present? }
-  validates_image :cover_image
+  validates_image :screenshot
   validates :hackatime_projects, length: { maximum: HACKATIME_PROJECTS_MAX, message: "can be at most %{count}" }
   validate :hackatime_projects_are_theirs_to_pick, if: -> { will_save_change_to_hackatime_projects? }
   validate :unchanged_once_shipped, on: :update
@@ -61,7 +63,7 @@ class Project < ApplicationRecord
   def ship_requirements
     [
       ShipRequirement.new(:repo_url, "GitHub repo", repo_url.present?, "add its GitHub repo"),
-      ShipRequirement.new(:cover_image, "Cover image", cover_image.attached?, "add a cover image"),
+      ShipRequirement.new(:screenshot, "Screenshot", screenshot.attached?, "add a screenshot"),
       ShipRequirement.new(:demo_url, "Demo link", demo_url.present?, "add a demo link"),
       ShipRequirement.new(:hackatime, "Hackatime projects", hackatime_linked? && hackatime_projects.any?,
                           hackatime_linked? ? "pick its Hackatime projects" : "link Hackatime and pick its projects"),

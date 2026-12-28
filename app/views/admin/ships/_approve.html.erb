@@ -5,7 +5,16 @@
 <% end %>
 <% if ship.approvable_hours.positive? %>
   <%= form_with url: approve_admin_ship_path(ship), method: :patch, class: "admin-review__form" do |form| %>
-    <p>A pawn an hour, plus <%= pluralize(ship.streak_bonus_pawns, "pawn") %> of streak bonus: <strong><%= pluralize(ship.pawns, "pawn") %></strong> for <%= ship.approvable_hours %> hours.</p>
+    <p>
+      A pawn for each full hour, plus <%= pluralize(ship.streak_bonus_pawns, "pawn") %> of streak bonus: <strong><%= pluralize(ship.pawns, "pawn") %></strong> for <%= ship.approvable_hours %> hours<%= " and #{hackatime_duration(ship.user.pawn_seconds_carry)} left over from earlier ships" if ship.user.pawn_seconds_carry >= 60 %>.
+      Minutes left over count toward their next ship.
+    </p>
+    <% ship.open_lock_ins.each do |lock_in| %>
+      <p>
+        They locked in for <strong><%= pluralize(lock_in.bonus_pawns, "more pawn") %></strong>: <%= lock_in.target_hours %> hours in the week of <%= lock_in.week_start.to_fs(:long) %>.
+        Hackatime has <%= hours_label lock_in.counted_seconds %>. It's paid too if they made it, unless the hours you approve show they didn't.
+      </p>
+    <% end %>
     <%= form.label :hours, "Hours to approve (#{ship.approvable_hours} at most)", for: "approve-hours", class: "field__label" %>
     <%= form.number_field :hours, id: "approve-hours", value: (ship.approvable_hours unless ship.fraud_deduction_missing?),
           min: 0.01, max: ship.approvable_hours, step: 0.01, required: true, class: "field__input" %>

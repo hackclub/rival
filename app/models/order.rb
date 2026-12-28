@@ -36,6 +36,7 @@ class Order < ApplicationRecord
     order = new(user:, shop_item: item, item_name: item.name, price: item.price, cost_cents: item.cost_cents)
 
     user.with_lock do # one order at a time per person, so the checks below hold
+      order.errors.add(:base, "Your account is banned") if user.banned?
       order.errors.add(:base, "#{item.name} isn't in the shop any more") unless item.available?
       if user.pawns < item.price
         order.errors.add(:base, "You need #{item.price - user.pawns} more pawns for #{item.name}")
@@ -52,6 +53,8 @@ class Order < ApplicationRecord
   end
 
   def approve!(admin)
+    raise Closed, "#{user.name} is banned, so this can only be rejected." if user.banned?
+
     decide!("approved", admin)
   end
 

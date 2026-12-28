@@ -29,6 +29,7 @@ class Ship < ApplicationRecord
 
   # Hack Club Auth says they're not eligible for YSWS programs (User#ysws_ineligible?).
   INELIGIBLE = "You're not eligible for this program. If you think that's a mistake, ask in #rival."
+  BANNED_MAKER = "Its maker is banned, so it can't go any further. You can still reject it."
   INELIGIBLE_TODO = "you're not eligible, ask in #rival if you think that's a mistake"
 
   belongs_to :user
@@ -78,7 +79,7 @@ class Ship < ApplicationRecord
   # #rival once it's shipped (Shoutout).
   def self.ship!(project)
     user = project.user
-    raise NotShippable, INELIGIBLE if user.ysws_ineligible?
+    raise NotShippable, INELIGIBLE if user.ysws_ineligible? || user.banned?
 
     tracked = Hackatime.projects(user, refresh: true).index_by(&:name)
 
@@ -118,9 +119,14 @@ class Ship < ApplicationRecord
   # As hours a person can type back. Rounded down, so it's never over.
   def approvable_hours = (approvable_seconds / 3600.0).floor(2)
 
-  # What it pays (or will): a pawn an hour, plus its streak bonus.
-  def hour_pawns = ((approved_seconds || approvable_seconds) / 3600.0).round
+  # What it pays, or would now: a pawn for each full hour, counting what was
+  # left over from the maker's earlier ships, plus its streak bonus. Stored
+  # once it's approved, since what's left over moves on.
+  def hour_pawns = super || (user.pawn_seconds_carry + approvable_seconds) / 3600
   def pawns = hour_pawns + streak_bonus_pawns
+
+  # Lock-ins on its project that approving it could pay (LockIn.pay_for!).
+  def open_lock_ins = project ? project.lock_ins.unsettled.where(pays_on_approval: true).order(:id) : LockIn.none
 
   # The last word: pays the maker and sends the ship on to Unified. `note` is
   # the case for it (for Unified, not the maker). A reviewer can approve fewer
@@ -140,6 +146,7 @@ class Ship < ApplicationRecord
 
     with_lock do
       raise NotReviewable, "Only a ship that's back from fraud review can be approved. This one is #{status_phrase}." unless fraud_passed?
+      raise NotReviewable, BANNED_MAKER if user.banned?
       sync_flags!
       raise NotReviewable, "It has a red flag, which an admin has to dismiss first." if held?
 
@@ -147,6 +154,8 @@ class Ship < ApplicationRecord
       reviews.create!(reviewer:, action: "approved", note:)
       update!(status: "approved", approved_seconds: seconds, approved_time_note: (time_note if seconds < approvable_seconds),
               review_note: nil, reviewed_at: Time.current)
+      LockIn.pay_for!(self) # before the maker's row is locked (LockIn.pay_for!)
+      update!(hour_pawns: bank_hours!(seconds))
       if pawns.positive?
         PawnTransaction.apply!(user:, amount: pawns, admin: reviewer, ship: self, reason: payout_reason)
       end
@@ -181,6 +190,7 @@ class Ship < ApplicationRecord
     refresh_trust
     with_lock do
       raise NotReviewable, "This ship is already #{status_phrase}." unless pending?
+      raise NotReviewable, BANNED_MAKER if user.banned?
       raise NotReviewable, "It has no Hackatime projects, so there's nothing for them to check." if hackatime_projects.empty?
       raise NotReviewable, "Its maker has no Hackatime or Slack account linked, so they can't be looked up." if user.hackatime_uid.blank? && user.slack_id.blank?
 
@@ -291,12 +301,14 @@ class Ship < ApplicationRecord
   private
 
   # Moves a ship to `status`, recording who decided and why. Locked first, so
-  # two reviewers clicking at once can't both decide it. One the Fraud Squad
-  # had finished with is closed on Telescreen too, or it'd wait there forever.
+  # two reviewers clicking at once can't both decide it. Rejecting one the Fraud
+  # Squad had passed is recorded on Telescreen too. Sending it back isn't: an
+  # outcome there is final, and it's not turned down. It's shipped again as a
+  # new submission, and the old one keeps its pass.
   def review!(reviewer, status, note:)
     note = check_review!(reviewer, note)
 
-    close_on_telescreen = with_lock do
+    passed_fraud_review = with_lock do
       raise NotReviewable, "This ship is already #{status_phrase}." unless reviewable?
 
       from_fraud = fraud_passed?
@@ -305,8 +317,10 @@ class Ship < ApplicationRecord
       yield if block_given?
       from_fraud
     end
-    RecordTelescreenOutcomeJob.perform_later(telescreen_project_id, "rejected", "#{status_label}: #{note}") if close_on_telescreen
-    SubmitToUnifiedJob.perform_later(id) if rejected?
+    if rejected?
+      RecordTelescreenOutcomeJob.perform_later(telescreen_project_id, "rejected", "#{status_label}: #{note}") if passed_fraud_review
+      SubmitToUnifiedJob.perform_later(id)
+    end
     self
   end
 
@@ -332,6 +346,16 @@ class Ship < ApplicationRecord
     raise NotReviewable, "Say why it's fewer than #{limit} hours." if time_note.blank?
 
     (hours * 3600).round
+  end
+
+  # Adds `seconds` to what's left over from the maker's earlier ships, and takes
+  # the full hours out. Their row stays locked until the approval is saved.
+  def bank_hours!(seconds)
+    user.with_lock do
+      hours, left_over = (user.pawn_seconds_carry + seconds).divmod(3600)
+      user.update_columns(pawn_seconds_carry: left_over, updated_at: Time.current)
+      hours
+    end
   end
 
   def payout_reason

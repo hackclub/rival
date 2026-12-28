@@ -1,11 +1,11 @@
 module ProjectsHelper
-  # The project's cover (resized), or a graph-paper placeholder with its
+  # The project's screenshot (resized), or a graph-paper placeholder with its
   # initial when it doesn't have one yet.
   def project_cover(project, variant: :card, **options)
     classes = class_names("project-cover", options.delete(:class))
 
-    if project.cover_image.attached? && project.cover_image.blob.persisted?
-      image_tag project.cover_image.variant(variant), alt: "", class: classes, loading: "lazy", decoding: "async", **options
+    if project.screenshot.attached? && project.screenshot.blob.persisted?
+      image_tag project.screenshot.variant(variant), alt: "", class: classes, loading: "lazy", decoding: "async", **options
     else
       # A span, so it can sit inside the card's <button>.
       tag.span(class: class_names(classes, "project-cover--empty"), aria: { hidden: true }) do

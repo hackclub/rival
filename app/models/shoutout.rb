@@ -134,7 +134,7 @@ class Shoutout < ApplicationRecord
 
   private
 
-  # Without the cover if Slack couldn't fetch it: the words matter more.
+  # Without the screenshot if Slack couldn't fetch it: the words matter more.
   def send_to_slack(message)
     Slack.post(text: message.text, blocks: message.blocks)
   rescue Slack::RateLimited

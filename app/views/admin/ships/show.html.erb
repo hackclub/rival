@@ -4,7 +4,7 @@
 <%= render "admin/ships/crumbs", current: "##{@ship.id}" %>
 <h1 class="dashboard__title"><%= @ship.name %>.</h1>
 
-<% if @ship.project&.cover_image&.attached? %>
+<% if @ship.project&.screenshot&.attached? %>
   <div class="project-hero">
     <%= project_cover(@ship.project, variant: :hero, class: "project-hero__cover", loading: "eager") %>
   </div>
@@ -79,7 +79,9 @@
   <% elsif !@ship.reviewable_by?(current_user) %>
     <p class="admin-muted">This is your own ship, so someone else has to review it.</p>
   <% else %>
-    <% if @ship.pending? %>
+    <% if owner.banned? %>
+      <p><strong><%= Ship::BANNED_MAKER %></strong></p>
+    <% elsif @ship.pending? %>
       <div class="admin-review__form">
         <p>Happy with it? The Fraud Squad checks its hours next, then it comes back here. Its maker still sees "In review".</p>
         <%= button_to "Send to fraud review", send_to_fraud_admin_ship_path(@ship), method: :patch, class: "btn btn--primary btn--sm",

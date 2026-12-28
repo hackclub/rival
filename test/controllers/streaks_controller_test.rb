@@ -83,7 +83,22 @@ class StreaksControllerTest < ActionDispatch::IntegrationTest
     assert_select ".lock-in form", count: 0
     assert_select ".lock-in .goal__name", "30 hours on Knight Rider"
 
+    assert_select ".lock-in .goal__kicker", /\+15 pawns once your ship is approved/
+    assert_select ".lock-in .goal__line", /not shipped yet/
+
     post lock_in_path, params: { project_id: projects(:knight_rider).id, target_hours: 20 }
     assert_match "already locked in", flash[:alert]
+  end
+
+  test "an earlier week waiting for its review is shown, and its shipped project isn't offered again" do
+    projects(:knight_rider).update_columns(hackatime_projects: [ "knight" ])
+    monday = Standings.current_week_start - 7
+    LockIn.new(user: users(:fiona), project: projects(:knight_rider), target_hours: 20, bonus_pawns: 8, week_start: monday, locked_on: monday,
+               created_at: monday.in_time_zone("UTC"), seconds: 21 * 3600).save!(validate: false)
+    Ship.create!(user: users(:fiona), project: projects(:knight_rider), name: "Knight Rider", description: "B", repo_url: "https://github.com/a/b",
+                 demo_url: "https://x.com", created_at: monday.in_time_zone("UTC") + 1.day)
+    get streak_path
+    assert_select ".lock-in__waiting", /\+8 pawns on the way for your 20 hours on Knight Rider/
+    assert_select ".lock-in form", count: 0
   end
 end

@@ -35,7 +35,13 @@
           <% @orders.each do |order| %>
             <tr>
               <td><%= order.item_name %></td>
-              <td><%= link_to order.user.name, admin_user_path(order.user), class: "admin-table__link admin-table__link--quiet" %></td>
+              <td><%= link_to order.user.name, admin_user_path(order.user), class: "admin-table__link admin-table__link--quiet" %>
+                <% if order.user.banned? %>
+                  <span class="flag flag--rejected">Banned</span>
+                <% elsif !order.user.admin? %>
+                  <%= link_to "Ban…", admin_user_path(order.user, anchor: "ban"), class: "admin-orders__by" %>
+                <% end %>
+              </td>
               <td><%= pawn_amount order.price %></td>
               <td><%= time_tag order.created_at, order.created_at.to_fs(:short) %></td>
               <td>

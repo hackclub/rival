@@ -567,6 +567,7 @@
 .lock-in__tier:has(input:checked) { border-color: var(--color-accent); outline: 2px solid var(--color-accent); }
 .lock-in__tier:has(input:focus-visible) { outline: 3px solid var(--color-ink); }
 .lock-in__empty { color: var(--color-ink-soft); }
+.lock-in__waiting { margin: var(--space-3) 0 0; color: var(--color-ink-soft); font-size: var(--text-sm); }
 
 /* The quiet opt-out from Mr. P's Slack mentions, under the prizes: a link, not a button. */
 .standings-slack__form { display: inline; margin: 0; }

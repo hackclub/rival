@@ -11,7 +11,7 @@ class ShopItem < ApplicationRecord
   has_many :orders, dependent: :nullify # they keep the name and price they were made with
 
   has_one_attached :image do |attachable|
-    # Resized to fit, never cropped, like project covers.
+    # Resized to fit, never cropped, like project screenshots.
     attachable.variant :card, resize_to_limit: [ 640, 640 ], format: :webp
   end
 

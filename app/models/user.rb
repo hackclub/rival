@@ -27,6 +27,7 @@ class User < ApplicationRecord
   has_many :shoutouts, dependent: :delete_all
   # The prize they're saving for (see Goal).
   belongs_to :goal_shop_item, class_name: "ShopItem", optional: true
+  belongs_to :banned_by, class_name: "User", optional: true
 
   # Linking Hackatime gives us their Hackatime ID and a token that can read
   # their projects and hours.
@@ -48,9 +49,40 @@ class User < ApplicationRecord
   validate :time_zone_is_known
   validates :hackatime_uid, uniqueness: { message: "is already linked to someone else here" }, allow_nil: true
 
-  # Everyone shows up in the standings, except accounts Hackatime flags red.
-  scope :rankable, -> { where("hackatime_trust_level IS DISTINCT FROM 'red'") }
-  def rankable? = hackatime_trust_level != "red"
+  # Everyone shows up in the standings, except accounts Hackatime flags red and
+  # people we've banned.
+  scope :rankable, -> { where(banned_at: nil).where("hackatime_trust_level IS DISTINCT FROM 'red'") }
+  def rankable? = !banned? && hackatime_trust_level != "red"
+
+  BAN_REASON_MAX_LENGTH = 200
+  BANNED_ORDER_NOTE = "Your account is banned."
+  class NotBannable < StandardError; end
+
+  def banned? = banned_at.present?
+
+  # Shuts someone out of Rival (DashboardController), says why for other admins,
+  # and turns down their waiting orders. Nothing they own is deleted or taken
+  # away, and their ships and lock-ins wait, so unban! puts it all back.
+  def ban!(admin, reason:)
+    reason = reason.to_s.squish
+    raise NotBannable, "Only admins can ban people." unless admin.admin?
+    raise NotBannable, "Say why, in #{BAN_REASON_MAX_LENGTH} characters at most." unless reason.length.between?(1, BAN_REASON_MAX_LENGTH)
+
+    with_lock do
+      raise NotBannable, "Admins can't be banned." if admin?
+      raise NotBannable, "They're already banned." if banned?
+
+      update!(banned_at: Time.current, ban_reason: reason, banned_by: admin)
+    end
+    # Ordering checks for a ban with their row locked, so no more can come in.
+    orders.pending.find_each do |order|
+      order.reject!(admin, note: BANNED_ORDER_NOTE)
+    rescue Order::Closed
+      next # decided or cancelled just now
+    end
+  end
+
+  def unban! = update!(banned_at: nil, ban_reason: nil, banned_by: nil)
 
   # Hack Club Auth has ruled them out of YSWS programs (usually because they're
   # over 18): verification said "ineligible", or they're verified but not
@@ -179,7 +211,7 @@ class User < ApplicationRecord
   def admin? = role?(:admin)
   def reviewer? = role?(:reviewer)
   # Admins can do everything a reviewer can.
-  def can_review? = admin? || reviewer?
+  def can_review? = !banned? && (admin? || reviewer?)
   scope :reviewers, -> { where("granted_roles && ARRAY[?]::varchar[]", %w[ admin reviewer ]) }
 
   def grant_role!(role)

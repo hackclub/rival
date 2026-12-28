@@ -46,7 +46,8 @@ class ShipApprovalTest < ActiveSupport::TestCase
       approve hours: 7.5
     end
     assert_equal 27_000, @ship.reload.approved_seconds
-    assert_equal 8 + 3, @maker.reload.pawns
+    assert_equal 7 + 3, @maker.reload.pawns
+    assert_equal 1_800, @maker.pawn_seconds_carry
   end
 
   test "fewer hours need a reason" do
@@ -62,6 +63,7 @@ class ShipApprovalTest < ActiveSupport::TestCase
     @ship.update!(hackatime_seconds: 35_999)
     telescreen { approve hours: @ship.approvable_hours }
     assert_equal 35_999, @ship.reload.approved_seconds
+    assert_equal [ 9, 3_599 ], [ @ship.hour_pawns, @maker.reload.pawn_seconds_carry ]
   end
 
   test "a deduction we weren't told the size of has to be looked up" do
@@ -104,6 +106,48 @@ class ShipApprovalTest < ActiveSupport::TestCase
     telescreen { approve hours: @ship.approvable_hours }
     assert @ship.reload.approved?
     assert_nil @ship.payout
+    assert_equal 600, @maker.reload.pawn_seconds_carry
+  end
+
+  test "minutes left over add up across ships, and a paid ship keeps what it paid" do
+    short = { hackatime_seconds: 58 * 60, streak_bonus_pawns: 0 }
+    @ship.update!(short)
+    second = Ship.create!(@ship.attributes.except("id").merge("telescreen_project_id" => "tele-2", "project_id" => nil))
+    telescreen { approve hours: @ship.approvable_hours }
+    assert_equal 0, @maker.reload.pawns
+    assert_equal 1, second.reload.pawns, "what approving it would pay"
+
+    stub_telescreen(->(*) { [ 200, { project: telescreen_project("tele-2", result: "pass") } ] }) do
+      second.approve!(@reviewer, hours: second.approvable_hours, note: "Good.")
+    end
+    assert_equal 1, @maker.reload.pawns
+    assert_equal 56 * 60, @maker.pawn_seconds_carry
+    assert_equal [ 0, 1 ], [ @ship.reload.pawns, second.reload.pawns ]
+  end
+
+  test "approving pays the lock-in it was shipped for, apart from the ship's own pawns" do
+    @ship.project.update_columns(hackatime_projects: [ "knight-rider" ])
+    monday = Standings.current_week_start - 14
+    lock_in = LockIn.new(user: @maker, project: @ship.project, target_hours: 20, bonus_pawns: 8, week_start: monday, locked_on: monday,
+                         created_at: monday.in_time_zone("UTC"), seconds: 20 * 3600)
+    lock_in.save!(validate: false)
+    @ship.update!(created_at: monday.in_time_zone("UTC") + 2.days)
+
+    telescreen { approve }
+    assert_equal 13 + 8, @maker.reload.pawns
+    assert_equal 13, @ship.reload.payout.amount
+    assert lock_in.reload.met?
+  end
+
+  test "nothing from someone banned can be approved or sent to fraud review" do
+    @maker.ban!(@reviewer, reason: "Faked hours")
+    telescreen do
+      refused(/banned/)
+      @ship.update!(status: "pending")
+      assert_match(/banned/, assert_raises(Ship::NotReviewable) { @ship.send_to_fraud_review!(@reviewer) }.message)
+    end
+    @ship.reject!(@reviewer, note: "Faked hours")
+    assert @ship.rejected?
   end
 
   test "a fraud rejection after approval keeps the pawns but raises a red flag" do

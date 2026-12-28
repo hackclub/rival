@@ -90,7 +90,7 @@ class ProjectsController < DashboardController
   end
 
   def load_page
-    @projects = current_user.projects.with_attached_cover_image.includes(:ships_in_review, :standing_ships, :ships).order(:created_at, :id)
+    @projects = current_user.projects.with_attached_screenshot.includes(:ships_in_review, :standing_ships, :ships, :lock_ins).order(:created_at, :id)
     @new_project ||= current_user.projects.new
   end
 
@@ -105,6 +105,6 @@ class ProjectsController < DashboardController
   end
 
   def project_params
-    params.expect(project: [ :name, :description, :demo_url, :repo_url, :cover_image, hackatime_projects: [] ])
+    params.expect(project: [ :name, :description, :demo_url, :repo_url, :screenshot, hackatime_projects: [] ])
   end
 end

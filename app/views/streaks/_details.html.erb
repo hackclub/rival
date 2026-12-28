@@ -73,7 +73,7 @@
       <summary>How streaks work</summary>
       <p>Code for <%= short_duration Streak::COUNTED_SECONDS %> on linked Rival projects to add a day. Hackatime tracks your time.</p>
       <p>Starting at Knight, each promotion gives you a rest token. You can hold <%= Streak::MAX_TOKENS %>. A token covers a missed day automatically. Without one, you drop to the start of the previous rank. At Pawn, your streak resets.</p>
-      <p>Bonus pawns come with your ships.
+      <p>Your streak gives you a boost on the hours you ship. Paid when your ship is approved.
         <% bonus = (streak.bonus_seconds / 3600).floor %>
         <% if bonus.positive? %>You've earned <%= pluralize bonus, "bonus pawn" %> so far.<% end %>
         <%= link_to "Choose a prize", shop_path, data: { turbo_frame: "_top" } unless @goal %>

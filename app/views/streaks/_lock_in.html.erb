@@ -1,13 +1,13 @@
-<%# locals: (lock_in:, projects:) -%>
+<%# locals: (lock_in:, projects:, in_review:) -%>
 <%# This week's lock-in (LockIn): how it's going, or a way to make one.
-    The form sits behind a click, in a popup. %>
+    The form sits behind a click, in a popup. Then earlier weeks that were
+    done, and are paid once their ship is approved. %>
 <% if lock_in %>
   <% done = lock_in.counted_seconds %>
-  <% shipped = lock_in.shipped? %>
-  <section class="goal lock-in <%= "goal--reached" if lock_in.hours_done? && shipped %>" aria-labelledby="lock_in_title"
+  <section class="goal lock-in <%= "goal--reached" if lock_in.hours_done? && lock_in.shipped? %>" aria-labelledby="lock_in_title"
            data-onboarding="lock-in">
     <div class="goal__head">
-      <p class="goal__kicker">Locked in · +<%= lock_in.bonus_pawns %> pawns</p>
+      <p class="goal__kicker">Locked in · +<%= lock_in.bonus_pawns %> pawns<%= lock_in_pays_when(lock_in) %></p>
       <h2 class="goal__name" id="lock_in_title"><%= lock_in.target_hours %> hours on <%= lock_in.project&.name || "a deleted project" %></h2>
     </div>
     <div class="goal__progress">
@@ -15,7 +15,7 @@
             aria: { label: "#{hours_label done} of #{lock_in.target_hours} hours" } %>
       <p class="goal__line">
         <strong><%= hours_label done %></strong> of <%= lock_in.target_hours %>h
-        · <%= shipped ? "shipped ✓" : "not shipped yet" %>
+        · <%= lock_in_ship_status(lock_in) %>
         · <%= pluralize lock_in.days_left, "day" %> left
       </p>
     </div>
@@ -28,7 +28,7 @@
     </div>
     <p class="goal__line lock-in__pitch">
       Promise hours on one project this week and ship it by Sunday for up to
-      <strong>+<%= LockIn::TIERS.values.max %> pawns</strong>.
+      <strong>+<%= LockIn::TIERS.values.max %> pawns</strong>, paid once your ship is approved.
     </p>
     <button type="button" class="btn btn--sm" data-action="dialog#open" aria-haspopup="dialog">Lock in…</button>
 
@@ -39,7 +39,7 @@
           <button type="button" class="modal__close" data-action="dialog#close" aria-label="Close">×</button>
         </header>
         <p>
-          This lock-in covers this week only. Hit the hours on one project and ship it by Sunday night (UTC), and the bonus is yours.
+          This lock-in covers this week only. Hit the hours on one project and ship it by Sunday night (UTC), and you get the bonus once your ship is approved, even if the review takes longer.
           You can lock in again next week.
           Hours count from today. Miss and you lose nothing, but you can't change it once it's locked.
         </p>
@@ -63,9 +63,15 @@
             <%= submit_tag "Lock it in", class: "btn btn--primary" %>
           <% end %>
         <% else %>
-          <p class="lock-in__empty">First pick Hackatime projects for one of your bots, so its hours can count.</p>
+          <p class="lock-in__empty">You need a bot you haven't shipped yet, with its Hackatime projects picked so its hours can count.</p>
         <% end %>
       </div>
     </dialog>
   </section>
+<% end %>
+
+<% in_review.each do |waiting| %>
+  <p class="lock-in__waiting">
+    <strong>+<%= waiting.bonus_pawns %> pawns</strong> on the way for your <%= waiting.target_hours %> hours on <%= waiting.project.name %>, once it's approved.
+  </p>
 <% end %>

@@ -66,7 +66,7 @@ class OnboardingsControllerTest < ActionDispatch::IntegrationTest
     get projects_path
     assert_select ".guide[data-onboarding-hackatime-linked-value=false]"
     assert_select "template[data-line=form-description]"
-    assert_select "template[data-line=form-create]", text: /The repo, cover and demo can wait/
+    assert_select "template[data-line=form-create]", text: /The repo, screenshot and demo can wait/
     assert_select "template[data-line=hackatime-prompt]", text: /Hackatime/
     assert_select "template[data-line=hackatime-failed][data-choices='Try again|I\\'ll do it later']"
     assert_select "template[data-line=hackatime-later]", text: /since December 1, 2026 counts/

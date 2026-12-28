@@ -1,4 +1,4 @@
-# Image uploads (project covers, shop items): PNG, JPEG or WEBP up to 10 MB.
+# Image uploads (project screenshots, shop items): PNG, JPEG or WEBP up to 10 MB.
 # The type comes from the file's own bytes, never its name or the type the
 # browser claimed, so renaming a file to .png doesn't get it through.
 module AcceptableImage

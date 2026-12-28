@@ -51,6 +51,8 @@ Rails.application.routes.draw do
       post :promote, on: :member
       patch :reviewer, on: :member # make them a reviewer, or stop
       patch :mute_shoutouts, on: :member # on or off, for anyone who'd rather not be named in #rival
+      patch :ban, on: :member
+      patch :unban, on: :member
       resources :pawn_transactions, only: :create # adding or taking away pawns
     end
     resources :shop_items, except: :show

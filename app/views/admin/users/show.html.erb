@@ -10,6 +10,11 @@
   <h1 class="dashboard__title"><%= @user.name || "User ##{@user.id}" %>.</h1>
   <% unless @user.admin? %>
     <div class="admin-user__role-actions">
+      <% if @user.banned? %>
+        <span class="flag flag--rejected">Banned</span>
+      <% else %>
+        <a class="btn btn--sm" href="#ban">Ban…</a>
+      <% end %>
       <%= button_to promote_admin_user_path(@user), class: "btn btn--primary btn--sm", form_class: "admin-user__promote",
             data: { turbo_confirm: "Make #{@user.name || "this user"} an admin? They'll be able to see everyone's details and promote others." } do %>
         Promote to admin <span class="btn__icon" aria-hidden="true">↑</span>
@@ -149,6 +154,11 @@
     <p class="admin-muted">No pawns given or taken yet.</p>
   <% end %>
 </div>
+
+<% unless @user.admin? %>
+  <h2 class="admin-subtitle" id="ban">Ban</h2>
+  <div class="admin-card admin-card--tight"><%= render "admin/users/ban", user: @user %></div>
+<% end %>
 
 <h2 class="admin-subtitle">Projects</h2>
 <div class="admin-card admin-card--tight">

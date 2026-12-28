@@ -153,7 +153,7 @@ class ShoutoutTest < ActiveSupport::TestCase
   end
 
   test "a ship alert shows the cover as a PNG through the app, and goes without it if Slack can't fetch it" do
-    @bot.cover_image.attach(io: file_fixture("cover.png").open, filename: "cover.png", content_type: "image/png")
+    @bot.screenshot.attach(io: file_fixture("cover.png").open, filename: "cover.png", content_type: "image/png")
     Shoutout.ship!(ship)
 
     posts = @posts
@@ -166,7 +166,7 @@ class ShoutoutTest < ActiveSupport::TestCase
     with_image, without = @posts.map { JSON.parse(it[:blocks]) }
     image = with_image.find { it["type"] == "image" }
     assert_match %r{\Ahttps://rival\.hackclub\.com/rails/active_storage/representations/proxy/.+\.png\z}, image["image_url"]
-    assert_equal "Knight Rider's cover", image["alt_text"]
+    assert_equal "Knight Rider's screenshot", image["alt_text"]
     assert_nil without.find { it["type"] == "image" }
     assert_equal "posted", Shoutout.sole.state
   end

@@ -1,9 +1,9 @@
 <%# locals: (project:) -%>
-<%# The project itself: cover, description and links. Shared by the owner's page and the admin page. %>
+<%# The project itself: screenshot, description and links. Shared by the owner's page and the admin page. %>
 <div class="project-hero">
   <%= project_cover(project, variant: :hero, class: "project-hero__cover", loading: "eager") %>
-  <% unless project.cover_image.attached? %>
-    <p class="project-hero__nudge">No cover image yet. Add a good screenshot before you ship.</p>
+  <% unless project.screenshot.attached? %>
+    <p class="project-hero__nudge">No screenshot yet. Add a good one before you ship.</p>
   <% end %>
 </div>
 

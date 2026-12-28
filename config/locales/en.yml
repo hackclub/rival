@@ -32,6 +32,6 @@ en:
   activerecord:
     attributes:
       project:
-        cover_image: "Cover image"
+        screenshot: "Screenshot"
         demo_url: "Demo link"
         repo_url: "GitHub repo"

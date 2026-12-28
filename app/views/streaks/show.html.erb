@@ -89,6 +89,6 @@
       <%= render "streaks/goal", goal: @goal, streak: %>
     <% end %>
 
-    <%= render "streaks/lock_in", lock_in: @lock_in, projects: @lock_in_projects %>
+    <%= render "streaks/lock_in", lock_in: @lock_in, projects: @lock_in_projects, in_review: Array(@lock_ins_in_review) %>
   </section>
 </turbo-frame>

@@ -11,14 +11,14 @@
 
 <div class="admin-card">
   <dl class="admin-details">
-    <% cover = @project.cover_image.attached? ? @project.cover_image.blob : nil %>
+    <% cover = @project.screenshot.attached? ? @project.screenshot.blob : nil %>
     <% {
          "ID" => @project.id,
          "Owner" => link_to(@project.user.name || "User ##{@project.user_id}", admin_user_path(@project.user)),
          "Name" => @project.name,
          "GitHub repo" => @project.repo_url && external_link_to(@project.repo_url, @project.repo_url),
          "Demo link" => @project.demo_url && external_link_to(@project.demo_url, @project.demo_url),
-         "Cover image" => cover && "#{cover.filename} · #{cover.content_type} · #{number_to_human_size(cover.byte_size)}",
+         "Screenshot" => cover && "#{cover.filename} · #{cover.content_type} · #{number_to_human_size(cover.byte_size)}",
          "Created" => @project.created_at,
          "Updated" => @project.updated_at
        }.each do |label, value| %>

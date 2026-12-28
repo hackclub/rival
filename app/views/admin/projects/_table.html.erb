@@ -7,7 +7,7 @@
         <th scope="col">Name</th>
         <% if show_owner %><th scope="col">Owner</th><% end %>
         <th scope="col">Repo</th>
-        <th scope="col">Cover</th>
+        <th scope="col">Screenshot</th>
         <th scope="col">Created</th>
       </tr>
     </thead>
@@ -20,7 +20,7 @@
             <td><%= link_to project.user.name || "User ##{project.user_id}", admin_user_path(project.user), class: "admin-table__link admin-table__link--quiet" %></td>
           <% end %>
           <td class="admin-table__email"><%= project_repo_slug(project) %></td>
-          <td><span class="flag flag--<%= project.cover_image.attached? ? "yes" : "no" %>"><%= project.cover_image.attached? ? "Yes" : "No" %></span></td>
+          <td><span class="flag flag--<%= project.screenshot.attached? ? "yes" : "no" %>"><%= project.screenshot.attached? ? "Yes" : "No" %></span></td>
           <td><%= time_tag project.created_at, project.created_at.to_date.to_fs(:long) %></td>
         </tr>
       <% end %>
