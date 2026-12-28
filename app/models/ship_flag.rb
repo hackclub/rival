@@ -25,6 +25,16 @@ class ShipFlag < ApplicationRecord
   def dismissed? = dismissed_at.present?
   def dismissable_by?(user) = !dismissed? && ship.reviewable_by?(user) && (!danger? || user.admin?)
 
+  # Raises a red flag if the Fraud Squad rejected a ship we'd already approved,
+  # or takes it down if they went back on that. Whether anything changed.
+  def self.sync_late_rejection!(ship, rejected)
+    flag = find_or_initialize_by(ship:, kind: "late_fraud_rejection")
+    return false if flag.persisted? == rejected
+
+    rejected ? flag.update!(severity: "danger", title: "The Fraud Squad rejected it after it was approved and paid") : flag.destroy!
+    true
+  end
+
   # Raises, updates or takes down the ship's trust flag to match `level`. A
   # warning that was dismissed is raised again if it turns into a red flag.
   def self.sync_trust!(ship, level)

@@ -24,7 +24,7 @@
             <%= flag.title %>
             <% if flag.dismissed? %>
               <blockquote class="admin-review__note"><%= flag.dismiss_reason %> (<%= flag.dismissed_by&.display_name || "someone who has left" %>)</blockquote>
-            <% elsif @ship.in_review? && flag.dismissable_by?(current_user) %>
+            <% elsif (@ship.in_review? || @ship.approved?) && flag.dismissable_by?(current_user) %>
               <%= form_with url: dismiss_flag_admin_ship_path(@ship, flag), method: :patch, class: "admin-review__form",
                     data: { turbo_frame: "_top" } do |form| %>
                 <%= form.label :reason, "Why is it fine for this ship? (staff only)", for: "reason-#{flag.id}", class: "field__label" %>

@@ -1,0 +1,23 @@
+<%# locals: (ship:) -%>
+<%# The last word on a ship the Fraud Squad has finished with. %>
+<% if ship.user.ysws_ineligible? %>
+  <p><strong>Its maker isn't eligible for YSWS programs any more. Approving still pays them, but Unified won't get the ship.</strong></p>
+<% end %>
+<% if ship.approvable_hours.positive? %>
+  <%= form_with url: approve_admin_ship_path(ship), method: :patch, class: "admin-review__form" do |form| %>
+    <p>A pawn an hour, plus <%= pluralize(ship.streak_bonus_pawns, "pawn") %> of streak bonus: <strong><%= pluralize(ship.pawns, "pawn") %></strong> for <%= ship.approvable_hours %> hours.</p>
+    <%= form.label :hours, "Hours to approve (#{ship.approvable_hours} at most)", for: "approve-hours", class: "field__label" %>
+    <%= form.number_field :hours, id: "approve-hours", value: (ship.approvable_hours unless ship.fraud_deduction_missing?),
+          min: 0.01, max: ship.approvable_hours, step: 0.01, required: true, class: "field__input" %>
+    <%= form.label :time_note, "If it's fewer, why? (goes to Unified)", for: "approve-time-note", class: "field__label" %>
+    <%= form.text_area :time_note, id: "approve-time-note", rows: 2, maxlength: Ship::REVIEW_NOTE_MAX_LENGTH, class: "field__input",
+          placeholder: "2 hours were on a different bot" %>
+    <%= form.label :note, "What makes it worth its hours? (goes to Unified, not the maker)", for: "approve-note", class: "field__label" %>
+    <%= form.text_area :note, id: "approve-note", rows: 3, required: true, maxlength: Ship::REVIEW_NOTE_MAX_LENGTH, class: "field__input",
+          placeholder: "Alpha-beta search with move ordering, tested against Stockfish. The demo plays a full game." %>
+    <%= form.submit "Approve and pay", class: "btn btn--primary btn--sm",
+          data: { turbo_confirm: "Approve #{ship.name} and pay its maker? It can't be undone." } %>
+  <% end %>
+<% else %>
+  <p>The Fraud Squad took off all of its time, so there's nothing to approve.</p>
+<% end %>

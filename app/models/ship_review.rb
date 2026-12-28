@@ -6,9 +6,9 @@ class ShipReview < ApplicationRecord
   # From Telescreen. refused: it wouldn't take the ship. reopened: they're
   # looking again. withdrawn: taken out of their queue.
   FRAUD_ACTIONS = %w[ fraud_reviewed fraud_rejected fraud_reopened fraud_refused fraud_withdrawn ].freeze
-  ACTIONS = (%w[ changes_requested rejected sent_to_fraud flag_dismissed ] + FRAUD_ACTIONS).freeze
+  ACTIONS = (%w[ approved changes_requested rejected sent_to_fraud flag_dismissed ] + FRAUD_ACTIONS).freeze
   # Not for the ship's maker, even if they're a reviewer.
-  STAFF_ONLY = (%w[ sent_to_fraud flag_dismissed ] + FRAUD_ACTIONS).freeze
+  STAFF_ONLY = (%w[ approved sent_to_fraud flag_dismissed ] + FRAUD_ACTIONS).freeze
 
   belongs_to :ship
   belongs_to :reviewer, class_name: "User", optional: true # nil once they've left

@@ -10,6 +10,9 @@ module Economy
 
   module_function
 
+  # A ship counts for the time it was approved for, or shipped with until then.
+  SHIP_SECONDS = Arel.sql("COALESCE(approved_seconds, hackatime_seconds)")
+
   # The price in pawns for a prize that costs us `cents`.
   def price_for(cents) = (cents / (PAWN_DOLLARS * 100.0)).ceil
 
@@ -23,7 +26,7 @@ module Economy
   end
 
   def report
-    hours = Ship.counted.sum(:hackatime_seconds) / 3600.0
+    hours = Ship.counted.sum(SHIP_SECONDS) / 3600.0
     pawns = hours + Ship.counted.sum(:streak_bonus_pawns) + StandingsAward.sum(:pawns) + LockIn.sum(:paid_pawns)
     Report.new(
       hours: hours.round(1),

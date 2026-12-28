@@ -3,9 +3,10 @@
 class Ship < ApplicationRecord
   # pending: waiting for a reviewer. fraud_review: with the Fraud Squad
   # (Telescreen). fraud_passed: back from them, for a reviewer's last word.
+  # approved: final; its pawns are paid and it goes to Unified.
   # changes_requested: sent back; the project can be changed and shipped again,
   # as a new ship. rejected: final. Makers only see "In review" for the first three.
-  STATUSES = %w[ pending fraud_review fraud_passed changes_requested rejected ].freeze
+  STATUSES = %w[ pending fraud_review fraud_passed approved changes_requested rejected ].freeze
   IN_REVIEW = %w[ pending fraud_review fraud_passed ].freeze
   # When a reviewer can decide it; in between it's up to the Fraud Squad.
   REVIEWABLE = %w[ pending fraud_passed ].freeze
@@ -34,6 +35,7 @@ class Ship < ApplicationRecord
   belongs_to :project, optional: true
   has_many :daily_activities, dependent: :nullify # the days whose streak bonus it carries
   has_many :reviews, -> { order(:created_at, :id) }, class_name: "ShipReview", dependent: :delete_all
+  has_one :payout, class_name: "PawnTransaction", dependent: :nullify
   has_many :flags, class_name: "ShipFlag", dependent: :delete_all
 
   scope :pending, -> { where(status: "pending") }
@@ -110,6 +112,50 @@ class Ship < ApplicationRecord
     ship
   end
 
+  # The most it can be approved for: what it shipped with, less what the Fraud
+  # Squad took off.
+  def approvable_seconds = hackatime_seconds - fraud_deduction_seconds.to_i
+  # As hours a person can type back. Rounded down, so it's never over.
+  def approvable_hours = (approvable_seconds / 3600.0).floor(2)
+
+  # What it pays (or will): a pawn an hour, plus its streak bonus.
+  def hour_pawns = ((approved_seconds || approvable_seconds) / 3600.0).round
+  def pawns = hour_pawns + streak_bonus_pawns
+
+  # The last word: pays the maker and sends the ship on to Unified. `note` is
+  # the case for it (for Unified, not the maker). A reviewer can approve fewer
+  # hours than were left after fraud review, saying why, but never more.
+  #
+  # Telescreen is asked again first: a pass can be reopened without us hearing
+  # of it, and pawns can't be taken back once they're spent.
+  def approve!(reviewer, hours:, note:, time_note: nil)
+    note = check_review!(reviewer, note)
+    hours = Float(hours.to_s, exception: false)
+    raise NotReviewable, "Say how many hours to approve it for." unless hours&.finite? && hours.positive?
+    time_note = time_note.to_s.strip.presence
+    raise NotReviewable, "Keep the reason under #{REVIEW_NOTE_MAX_LENGTH} characters." if time_note.to_s.length > REVIEW_NOTE_MAX_LENGTH
+
+    recheck_fraud_review!
+    refresh_trust
+
+    with_lock do
+      raise NotReviewable, "Only a ship that's back from fraud review can be approved. This one is #{status_phrase}." unless fraud_passed?
+      sync_flags!
+      raise NotReviewable, "It has a red flag, which an admin has to dismiss first." if held?
+
+      seconds = approved_seconds_for(hours, time_note)
+      reviews.create!(reviewer:, action: "approved", note:)
+      update!(status: "approved", approved_seconds: seconds, approved_time_note: (time_note if seconds < approvable_seconds),
+              review_note: nil, reviewed_at: Time.current)
+      if pawns.positive?
+        PawnTransaction.apply!(user:, amount: pawns, admin: reviewer, ship: self, reason: payout_reason)
+      end
+    end
+    RecordTelescreenOutcomeJob.perform_later(telescreen_project_id, "approved")
+    SubmitToUnifiedJob.perform_later(id)
+    self
+  end
+
   # A reviewer sends it back with what to change. The project can be changed
   # and shipped again, its Hackatime projects aren't claimed any more, and the
   # days whose streak bonus it carried go back to waiting for a ship.
@@ -167,6 +213,7 @@ class Ship < ApplicationRecord
     with_lock do
       next if telescreen_project_id != project.id
       next if fraud_checked_at && fraud_checked_at > as_of # something newer was applied meanwhile
+      next fraud_changed_after_approval!(project, as_of) if approved?
       next unless fraud_review? || fraud_passed? || fraud_rejected?
 
       case project.verdict
@@ -215,7 +262,7 @@ class Ship < ApplicationRecord
     raise NotReviewable, "Say why in at least #{ShipFlag::DISMISS_REASON_MIN} characters." if reason.length < ShipFlag::DISMISS_REASON_MIN
 
     with_lock do
-      raise NotReviewable, "This ship is already #{status_phrase}." unless in_review?
+      raise NotReviewable, "This ship is already #{status_phrase}." unless in_review? || approved?
 
       flag = flags.find(flag.id) # as it is now: it may have turned red
       raise NotReviewable, "That flag was already dismissed." if flag.dismissed?
@@ -223,6 +270,7 @@ class Ship < ApplicationRecord
 
       flag.update!(dismissed_by: reviewer, dismissed_at: Time.current, dismiss_reason: reason)
       reviews.create!(reviewer:, action: "flag_dismissed", note: "#{flag.title}: #{reason}")
+      touch # so an approved ship is sent to Unified again
     end
     self
   end
@@ -258,7 +306,48 @@ class Ship < ApplicationRecord
       from_fraud
     end
     RecordTelescreenOutcomeJob.perform_later(telescreen_project_id, "rejected", "#{status_label}: #{note}") if close_on_telescreen
+    SubmitToUnifiedJob.perform_later(id) if rejected?
     self
+  end
+
+  # What Telescreen says right now, applied, or a refusal if it won't say.
+  def recheck_fraud_review!
+    raise NotReviewable, "Only a ship that's back from fraud review can be approved. This one is #{status_phrase}." unless fraud_passed?
+
+    as_of = Time.current
+    apply_fraud_review!(Telescreen.project(telescreen_project_id), as_of:)
+  rescue Telescreen::Error => error
+    Rails.logger.warn("[telescreen] checking ship #{id} before approval: #{error.message}")
+    raise NotReviewable, "Telescreen couldn't confirm it still passes, so nothing was approved. Try again in a minute."
+  end
+
+  # The time `hours` stands for, if it's allowed.
+  def approved_seconds_for(hours, time_note)
+    limit = approvable_hours
+    raise NotReviewable, "It can be approved for #{limit} hours at most." if hours > limit
+    if fraud_deduction_missing? && hours >= limit
+      raise NotReviewable, "The Fraud Squad took hours off. Look up how many on Telescreen, and approve what's left."
+    end
+    return approvable_seconds if hours >= limit
+    raise NotReviewable, "Say why it's fewer than #{limit} hours." if time_note.blank?
+
+    (hours * 3600).round
+  end
+
+  def payout_reason
+    bonus = " + #{streak_bonus_pawns} streak bonus" if streak_bonus_pawns.positive?
+    "Shipped #{name}: #{hour_pawns} for its hours#{bonus}"
+  end
+
+  # The Fraud Squad changed its mind once the pawns were paid. They stay paid
+  # (they may be spent), but it gets a red flag for an admin, and isn't ticked
+  # for Unified while that's open.
+  def fraud_changed_after_approval!(project, as_of)
+    return unless ShipFlag.sync_late_rejection!(self, project.verdict == :rejected)
+
+    Rails.logger.warn("[telescreen] ship #{id} was #{project.verdict} after it was approved")
+    reviews.create!(action: project.verdict == :rejected ? "fraud_rejected" : "fraud_reopened", note: "After it was approved here.")
+    update!(fraud_checked_at: as_of)
   end
 
   # Records what Telescreen says, if it's news. Called with the ship locked.

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -104,7 +104,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_120000) do
     t.integer "balance_after", null: false
     t.string "reason", null: false
     t.datetime "created_at", null: false
+    t.bigint "ship_id"
     t.index ["admin_id"], name: "index_pawn_transactions_on_admin_id"
+    t.index ["ship_id"], name: "index_pawn_transactions_on_ship_id", unique: true
     t.index ["user_id", "created_at"], name: "index_pawn_transactions_on_user_id_and_created_at"
     t.index ["user_id"], name: "index_pawn_transactions_on_user_id"
     t.check_constraint "amount <> 0", name: "pawn_transactions_amount_not_zero"
@@ -169,6 +171,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_120000) do
     t.text "fraud_note"
     t.datetime "fraud_decided_at"
     t.datetime "fraud_checked_at"
+    t.integer "approved_seconds"
+    t.text "approved_time_note"
+    t.string "airtable_record_id"
+    t.datetime "airtable_synced_at"
+    t.datetime "airtable_submitted_at"
     t.index ["project_id"], name: "index_ships_on_project_id"
     t.index ["status"], name: "index_ships_on_status"
     t.index ["telescreen_project_id"], name: "index_ships_on_telescreen_project_id", unique: true
@@ -419,6 +426,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_120000) do
   add_foreign_key "orders", "shop_items", on_delete: :nullify
   add_foreign_key "orders", "users"
   add_foreign_key "orders", "users", column: "reviewer_id", on_delete: :nullify
+  add_foreign_key "pawn_transactions", "ships", on_delete: :nullify
   add_foreign_key "pawn_transactions", "users"
   add_foreign_key "pawn_transactions", "users", column: "admin_id"
   add_foreign_key "projects", "users"

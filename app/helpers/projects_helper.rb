@@ -28,6 +28,17 @@ module ProjectsHelper
     seconds < 3600 ? "#{seconds / 60} min" : "#{number_with_precision(seconds / 3600.0, precision: 1, strip_insignificant_zeros: true)} h"
   end
 
+  # Where a decided ship is on its way to Unified, for reviewers.
+  def unified_status(ship)
+    return unless ship.approved?
+
+    if ship.airtable_submitted_at then "Sent"
+    elsif ship.user.ysws_ineligible? then "Not sent: its maker isn't eligible"
+    elsif ship.airtable_synced_at then "On Airtable, waiting for #{ship.user.ysws_eligible? ? "their address or birthday, or a red flag" : "them to verify with Hack Club"}"
+    else "Not on Airtable yet"
+    end
+  end
+
   # aria-invalid/aria-describedby for a form field, pointing at its error.
   # Goes through the form so the ids match when several forms are on a page.
   def field_aria(form, attribute)

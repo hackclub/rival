@@ -7,6 +7,7 @@ class PawnTransaction < ApplicationRecord
 
   belongs_to :user
   belongs_to :admin, class_name: "User", optional: true
+  belongs_to :ship, optional: true # the approved ship it pays for; one each
 
   normalizes :reason, with: ->(value) { value.squish }
 
@@ -18,8 +19,8 @@ class PawnTransaction < ApplicationRecord
   # locked, so two changes at once can't both read the old balance. Raises
   # ActiveRecord::RecordInvalid (with the errors on the transaction) if it's
   # invalid or would take them below zero.
-  def self.apply!(user:, amount:, reason:, admin: nil)
-    transaction = new(user:, amount:, reason:, admin:)
+  def self.apply!(user:, amount:, reason:, admin: nil, ship: nil)
+    transaction = new(user:, amount:, reason:, admin:, ship:)
     transaction.validate!
 
     user.with_lock do

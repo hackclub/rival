@@ -267,6 +267,39 @@ class Admin::ShipsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/couldn.t check it/, response.body)
   end
 
+  test "a reviewer approves and pays; the maker can't, and sees what they got" do
+    fiona = users(:fiona)
+    fiona.update_columns(hackatime_uid: "42", hackatime_trust_checked_at: Time.current)
+    @ship.update!(hackatime_seconds: 36_000, status: "fraud_passed", fraud_result: "pass", fraud_sent_at: 1.day.ago, telescreen_project_id: "tele-1")
+
+    sign_in_as sub: fiona.hca_id
+    patch approve_admin_ship_path(@ship), params: { hours: 10, note: "Pay me" }
+    assert_response :not_found
+    fiona.grant_role!(:reviewer)
+    patch approve_admin_ship_path(@ship), params: { hours: 10, note: "Pay me" }
+    assert_match(/own ship/, flash[:alert])
+    assert_equal 0, fiona.reload.pawns
+    fiona.revoke_role!(:reviewer)
+
+    sign_in_as sub: @reviewer.hca_id
+    get admin_ship_path(@ship)
+    assert_select "form[action='#{approve_admin_ship_path(@ship)}'] input[name=hours][value='10.0'][max='10.0']"
+    stub_telescreen(->(*) { [ 200, { project: telescreen_project(result: "pass") } ] }) do
+      patch approve_admin_ship_path(@ship), params: { hours: "10.0", note: "Internal case for it." }
+    end
+    assert_redirected_to admin_ships_path
+    assert_equal 10, fiona.reload.pawns
+    get admin_ship_path(@ship)
+    assert_select "form[action='#{approve_admin_ship_path(@ship)}']", count: 0
+    assert_select "dd", text: /Not on Airtable yet/
+
+    sign_in_as sub: fiona.hca_id
+    get projects_path
+    assert_select ".project-card__badge", text: "Approved"
+    assert_select ".project-dialog__note", text: /Approved for 10 h! You got 10 pawns/
+    assert_no_match(/Internal case/, response.body)
+  end
+
   private
 
   # Answers Hackatime.trust_level with a level, or raises an error class.

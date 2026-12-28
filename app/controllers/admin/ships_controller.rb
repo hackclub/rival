@@ -4,14 +4,14 @@
 class Admin::ShipsController < Admin::BaseController
   skip_before_action :require_admin
   before_action :require_reviewer
-  before_action :set_ship, only: %i[ show trust send_to_fraud request_changes reject dismiss_flag ]
+  before_action :set_ship, only: %i[ show trust send_to_fraud approve request_changes reject dismiss_flag ]
 
   def index
     @status = params[:status].presence_in(Ship::STATUSES + %w[ all ]) || "pending"
     @counts = Ship.group(:status).count
     scope = @status == "all" ? Ship.all : Ship.where(status: @status)
     scope = Ship::IN_REVIEW.include?(@status) ? scope.order(:created_at, :id) : scope.order(created_at: :desc, id: :desc)
-    @ships = paginate(scope.includes(:user))
+    @ships = paginate(scope.includes(:user, :flags))
   end
 
   def show
@@ -48,6 +48,11 @@ class Admin::ShipsController < Admin::BaseController
 
   def send_to_fraud
     decide { @ship.send_to_fraud_review!(current_user) }
+  end
+
+  # Pays the maker, so it takes the most checks (Ship#approve!).
+  def approve
+    decide { @ship.approve!(current_user, hours: params[:hours], note: params[:note], time_note: params[:time_note]) }
   end
 
   def request_changes

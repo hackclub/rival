@@ -29,6 +29,9 @@
          "Hackatime projects" => @ship.hackatime_projects.join(", "),
          "Time on Hackatime" => hackatime_duration(@ship.hackatime_seconds),
          "Streak bonus" => pawn_amount(@ship.streak_bonus_pawns),
+         "Approved for" => (hackatime_duration(@ship.approved_seconds) if @ship.approved?),
+         "Pawns paid" => (pawn_amount(@ship.payout&.amount.to_i) if @ship.approved?),
+         "Unified" => unified_status(@ship),
          "Shipped" => @ship.created_at,
          "Project now" => @ship.project ? (current_user.admin? ? link_to("##{@ship.project_id}", admin_project_path(@ship.project_id)) : "##{@ship.project_id}") : "Deleted"
        }.each do |label, value| %>
@@ -83,7 +86,7 @@
               form: { data: { turbo_confirm: "Send #{@ship.name} to the Fraud Squad? You can't change your mind until they've checked it." } } %>
       </div>
     <% else %>
-      <p>The Fraud Squad is done with it. Approving ships and paying their pawns isn't here yet, so leave it if it's good.</p>
+      <%= render "admin/ships/approve", ship: @ship %>
     <% end %>
     <p class="admin-muted">Not happy? They'll see your note on their project, so write it to them.</p>
     <div class="admin-review__actions">

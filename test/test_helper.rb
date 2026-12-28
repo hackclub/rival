@@ -131,6 +131,34 @@ module TelescreenHelper
   end
 end
 
+module AirtableHelper
+  # An Airtable table in memory: upserts and updates merge into its records, as
+  # Airtable's do. Yields { id => fields }. `error` answers with that instead.
+  def stub_airtable(error: nil)
+    records = {}
+    http, allowed = Airtable.method(:http), Airtable.method(:allowed_here?)
+    before = ENV.to_h.slice("AIRTABLE_API_KEY", "AIRTABLE_BASE_ID")
+    ENV["AIRTABLE_API_KEY"], ENV["AIRTABLE_BASE_ID"] = "pat_test", "app123/tbl456/viw789"
+    Airtable.define_singleton_method(:allowed_here?) { true }
+    Airtable.define_singleton_method(:http) do |request|
+      body = JSON.parse(request.body)
+      sent = body["records"].sole
+      id = sent["id"] || "rec-#{sent["fields"].fetch(body["performUpsert"]["fieldsToMergeOn"].sole)}"
+      records[id] = (records[id] || {}).merge(sent["fields"]).reject { |_, value| value.nil? || value == false } unless error
+      status, answer = error || [ 200, { records: [ { id:, fields: records[id] } ] } ]
+      response = Net::HTTPResponse::CODE_TO_OBJ.fetch(status.to_s).new("1.1", status.to_s, "")
+      response.define_singleton_method(:body) { answer.to_json }
+      response
+    end
+    yield records
+  ensure
+    Airtable.define_singleton_method(:http, http)
+    Airtable.define_singleton_method(:allowed_here?, allowed)
+    %w[ AIRTABLE_API_KEY AIRTABLE_BASE_ID ].each { ENV[it] = before[it] }
+  end
+end
+
+ActiveSupport::TestCase.include AirtableHelper
 ActiveSupport::TestCase.include HackatimeProjectsHelper
 ActiveSupport::TestCase.include TelescreenHelper
 ActionDispatch::IntegrationTest.include SignInHelper

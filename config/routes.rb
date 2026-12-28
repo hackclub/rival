@@ -61,6 +61,7 @@ Rails.application.routes.draw do
         get :trust
         patch "flags/:flag_id/dismiss", action: :dismiss_flag, as: :dismiss_flag
         patch :send_to_fraud
+        patch :approve
         patch :request_changes
         patch :reject
       end

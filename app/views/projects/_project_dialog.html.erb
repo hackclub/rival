@@ -176,7 +176,7 @@
           <% if in_review %>
             <button type="button" class="btn" disabled aria-describedby="<%= id %>_note">In review</button>
           <% elsif shipped %>
-            <button type="button" class="btn" disabled aria-describedby="<%= id %>_note"><%= latest_ship&.rejected? ? "Not approved" : "Shipped" %></button>
+            <button type="button" class="btn" disabled aria-describedby="<%= id %>_note"><%= latest_ship&.rejected? ? "Not approved" : (latest_ship&.approved? ? "Approved" : "Shipped") %></button>
           <% elsif todo.none? %>
             <button type="submit" class="btn" form="<%= form_id %>">Save</button>
             <div class="contents" data-controller="dialog">
@@ -204,6 +204,8 @@
       <p class="project-dialog__note" id="<%= id %>_note" aria-live="polite">
         <% if in_review %>
           Shipped! It's in review with the time Hackatime had for it then, and can't be changed now.
+        <% elsif latest_ship&.approved? %>
+          Approved for <%= hackatime_duration(latest_ship.approved_seconds) %>! You got <%= pluralize(latest_ship.pawns, "pawn") %><%= ", #{latest_ship.streak_bonus_pawns} of them for your streak" if latest_ship.streak_bonus_pawns.positive? %>.
         <% elsif latest_ship&.rejected? %>
           It can't be changed or shipped again. Ask in #rival if you have questions.
         <% elsif shipped %>

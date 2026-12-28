@@ -49,7 +49,8 @@
                 <%= external_link_to "Repo ↗", ship.repo_url, class: "admin-table__link" %>
                 <%= external_link_to "Demo ↗", ship.demo_url, class: "admin-table__link" %>
               </td>
-              <td><span class="flag flag--<%= ship.status %>"><%= ship.status_label %></span></td>
+              <td><span class="flag flag--<%= ship.status %>"><%= ship.status_label %></span>
+                <% if ship.user_id != current_user.id && ship.flags.any? { it.danger? && !it.dismissed? } %><span class="flag flag--danger">Red flag</span><% end %></td>
               <td><%= time_tag ship.created_at, ship.created_at.to_date.to_fs(:long) %></td>
             </tr>
           <% end %>
