@@ -129,11 +129,11 @@
         <% if current_user.slack_id.present? %>
           <div class="standings-prizes__note standings-slack" id="slack-mentions">
             <% if current_user.slack_muted? %>
-              Mr. P won't mention you in Slack.
+              Mr. P won't mention or message you in Slack.
               <%= button_to "Turn mentions back on", slack_mute_path, method: :patch, params: { muted: false },
                     class: "standings-slack__toggle", form_class: "standings-slack__form" %>
             <% else %>
-              Mr. P cheers on streaks, ships and podiums in #rival.
+              Mr. P cheers on streaks, ships and podiums in #rival, and DMs you when a ship is approved.
               <%= button_to "Don't mention me", slack_mute_path, method: :patch, params: { muted: true },
                     class: "standings-slack__toggle", form_class: "standings-slack__form" %>
             <% end %>

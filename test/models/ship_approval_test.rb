@@ -133,7 +133,7 @@ class ShipApprovalTest < ActiveSupport::TestCase
     lock_in.save!(validate: false)
     @ship.update!(created_at: monday.in_time_zone("UTC") + 2.days)
 
-    telescreen { approve }
+    telescreen { assert_enqueued_with(job: NotifyShipApprovedJob, args: [ @ship.id, 8 ]) { approve } }
     assert_equal 13 + 8, @maker.reload.pawns
     assert_equal 13, @ship.reload.payout.amount
     assert lock_in.reload.met?

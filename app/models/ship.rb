@@ -144,6 +144,7 @@ class Ship < ApplicationRecord
     recheck_fraud_review!
     refresh_trust
 
+    lock_in_pawns = 0
     with_lock do
       raise NotReviewable, "Only a ship that's back from fraud review can be approved. This one is #{status_phrase}." unless fraud_passed?
       raise NotReviewable, BANNED_MAKER if user.banned?
@@ -154,7 +155,7 @@ class Ship < ApplicationRecord
       reviews.create!(reviewer:, action: "approved", note:)
       update!(status: "approved", approved_seconds: seconds, approved_time_note: (time_note if seconds < approvable_seconds),
               review_note: nil, reviewed_at: Time.current)
-      LockIn.pay_for!(self) # before the maker's row is locked (LockIn.pay_for!)
+      lock_in_pawns = LockIn.pay_for!(self) # before the maker's row is locked (LockIn.pay_for!)
       update!(hour_pawns: bank_hours!(seconds))
       if pawns.positive?
         PawnTransaction.apply!(user:, amount: pawns, admin: reviewer, ship: self, reason: payout_reason)
@@ -162,6 +163,7 @@ class Ship < ApplicationRecord
     end
     RecordTelescreenOutcomeJob.perform_later(telescreen_project_id, "approved")
     SubmitToUnifiedJob.perform_later(id)
+    NotifyShipApprovedJob.perform_later(id, lock_in_pawns)
     self
   end
 

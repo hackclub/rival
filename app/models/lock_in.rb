@@ -47,11 +47,13 @@ class LockIn < ApplicationRecord
   # Pays whoever locked in on the project of a ship that's just been approved,
   # if they've done it. Anything not done yet is left for its week to settle.
   # Called while approving. Every lock-in is locked before anyone's pawns
-  # change, the same order as settle!, so the two can't deadlock.
+  # change, the same order as settle!, so the two can't deadlock. Returns the
+  # bonus pawns it paid.
   def self.pay_for!(ship)
-    return unless ship.project_id
+    return 0 unless ship.project_id
 
-    unsettled.where(project_id: ship.project_id, pays_on_approval: true).order(:id).lock.to_a.each(&:pay_if_met!)
+    open = unsettled.where(project_id: ship.project_id, pays_on_approval: true).order(:id).lock.to_a
+    open.each(&:pay_if_met!).sum { it.paid_pawns.to_i }
   end
 
   # `user`'s finished weeks that only need their ship approved.

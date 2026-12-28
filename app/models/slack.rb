@@ -3,7 +3,8 @@ require "net/http"
 # The little of the Slack Web API we use, as the Rival bot (SLACK_BOT_TOKEN):
 # adding someone to a channel (needs channels:manage, or groups:write for a
 # private channel, and the bot has to be in the channel itself), reading
-# their display name (users:read) and posting in #rival (chat:write).
+# their display name (users:read) and posting in #rival or DMing someone, by
+# their Slack ID as the channel (chat:write).
 module Slack
   CHANNEL_ID = "C0CPP4PGY8J".freeze # #rival
   API_URL = "https://slack.com/api/".freeze
