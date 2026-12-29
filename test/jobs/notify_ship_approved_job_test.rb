@@ -33,10 +33,9 @@ class NotifyShipApprovedJobTest < ActiveJob::TestCase
 
   test "a ship that paid nothing gets one button, and different copy comes up" do
     @ship.update_columns(streak_bonus_pawns: 0, hackatime_seconds: 600, approved_seconds: 600, hour_pawns: 0)
-    openers = Array.new(30) { NotifyShipApprovedJob.new.send(:message, @ship.reload, 0).first }.uniq
-    assert_operator openers.size, :>, 1
-    _, blocks = NotifyShipApprovedJob.new.send(:message, @ship, 0)
-    assert_equal [ "Start a new project" ], blocks.last[:elements].map { it[:text][:text] }
+    30.times { NotifyShipApprovedJob.perform_now(@ship.id) }
+    assert_operator @sent.pluck(:text).uniq.size, :>, 1
+    assert_equal [ "Start a new project" ], @sent.last[:blocks].last[:elements].map { it[:text][:text] }
   end
 
   test "says nothing to someone muted, without Slack or banned, or about a ship that isn't approved" do

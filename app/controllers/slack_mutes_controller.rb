@@ -1,7 +1,7 @@
 # Someone turning Mr. P's @mentions in #rival off or on (User#slack_muted),
 # from the small line under the prizes on Standings. Muted, their own
 # shoutouts don't go out, the podium calls them an anonymous builder, and he
-# doesn't DM them when their ship is approved.
+# doesn't DM them about their ship reviews.
 class SlackMutesController < DashboardController
   def update
     muted = ActiveModel::Type::Boolean.new.cast(params[:muted])

@@ -323,6 +323,7 @@ class Ship < ApplicationRecord
       RecordTelescreenOutcomeJob.perform_later(telescreen_project_id, "rejected", "#{status_label}: #{note}") if passed_fraud_review
       SubmitToUnifiedJob.perform_later(id)
     end
+    NotifyShipSentBackJob.perform_later(id)
     self
   end
 

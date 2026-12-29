@@ -1,12 +1,5 @@
-# Mr. P DMs a maker that their ship was approved, and what it paid. Not someone
-# who's muted him (User#slack_muted) or has no Slack. It's only news: if Slack
-# won't take it, it's dropped, and only a rate limit is tried again, since
-# anything else might have arrived and would be sent twice.
-class NotifyShipApprovedJob < ApplicationJob
-  queue_as :default
-
-  retry_on Slack::RateLimited, wait: 30.seconds, attempts: 5
-
+# Mr. P DMs a maker that their ship was approved, and what it paid (ShipDmJob).
+class NotifyShipApprovedJob < ShipDmJob
   # Each one is picked at random, so the DMs don't all read the same.
   OPENERS = [
     "*%{name}* is approved! :tada:",
@@ -25,20 +18,12 @@ class NotifyShipApprovedJob < ApplicationJob
     ship = Ship.find_by(id: ship_id)
     return unless ship&.approved?
 
-    user = ship.user
-    return unless Slack.configured? && user.slack_id.present? && !user.slack_muted? && !user.banned?
-
-    text, blocks = message(ship, lock_in_pawns)
-    Slack.post(channel: user.slack_id, text:, blocks:)
-  rescue Slack::RateLimited
-    raise
-  rescue Slack::Error => e
-    Rails.logger.warn("[slack] telling user #{ship.user_id} about ship #{ship.id} failed: #{e.message}")
+    dm(ship, *message(ship, lock_in_pawns))
   end
 
   private
 
-  # The plain text (for notifications) and the Block Kit blocks with buttons.
+  # The words, and the buttons under them.
   def message(ship, lock_in_pawns)
     opener = OPENERS.sample % { name: Slack.escape(ship.name) }
 
@@ -52,13 +37,8 @@ class NotifyShipApprovedJob < ApplicationJob
     rewards << "Lock-in bonus: *#{lock_in_pawns} more*." if lock_in_pawns.positive?
 
     body = [ opener, *rewards, NEXT_STEPS.sample ].join("\n")
-    buttons = [ { text: "Start a new project", url: "#{Program::URL}/projects" } ]
-    buttons << { text: "Spend your pawns", url: "#{Program::URL}/shop" } if ship.pawns.positive? || lock_in_pawns.positive?
-
-    blocks = [
-      { type: "section", text: { type: "mrkdwn", text: body } },
-      { type: "actions", elements: buttons.map { |b| { type: "button", text: { type: "plain_text", text: b[:text] }, url: b[:url] } } }
-    ]
-    [ body.gsub(/[*]/, ""), blocks ]
+    buttons = [ [ "Start a new project", "/projects" ] ]
+    buttons << [ "Spend your pawns", "/shop" ] if ship.pawns.positive? || lock_in_pawns.positive?
+    [ body, buttons ]
   end
 end

@@ -133,7 +133,7 @@
               <%= button_to "Turn mentions back on", slack_mute_path, method: :patch, params: { muted: false },
                     class: "standings-slack__toggle", form_class: "standings-slack__form" %>
             <% else %>
-              Mr. P cheers on streaks, ships and podiums in #rival, and DMs you when a ship is approved.
+              Mr. P cheers on streaks, ships and podiums in #rival, and DMs you when a ship is reviewed.
               <%= button_to "Don't mention me", slack_mute_path, method: :patch, params: { muted: true },
                     class: "standings-slack__toggle", form_class: "standings-slack__form" %>
             <% end %>
